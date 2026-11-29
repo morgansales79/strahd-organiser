@@ -278,7 +278,7 @@ function ivMake(cfg){
  function chars(){var a=[];Object.keys(obj(Z.all)).forEach(function(k){var x=obj(Z.all[k]).x;if(x&&x.n)a.push({k:k,n:x.n,st:!!+x.st,cool:!!+x.cool})});
   var pend=Z.ops.filter(function(o){return o.k==="_q"&&o.v&&o.v.op==="new"}).map(function(o){return o.v}).concat(Object.keys(obj(obj(Z.all)._q)).map(function(q){return obj(Z.all._q)[q]}).filter(function(v){return v&&v.op==="new"}));
   pend.forEach(function(v){if(!a.some(function(c){return c.k===v.id}))a.push({k:v.id,n:v.n,st:true,cool:!!v.cool,pend:true})});
-  a.forEach(function(c){if(c.st){var cl=c.cool;Z.ops.forEach(function(o){if(o.k==="_q"&&o.v&&o.v.op==="cool"&&o.v.id===c.k)cl=!!o.v.cool});c.cool=cl}});return a.sort(function(p,q){return p.n.localeCompare(q.n)})}
+  a.forEach(function(c){if(c.st){var cl=c.cool;Z.ops.forEach(function(o){if(o.k==="_q"&&o.v&&o.v.op==="cool"&&o.v.id===c.k)cl=!!o.v.cool});c.cool=cl}});return a.sort(function(p,q){return(p.st?1:0)-(q.st?1:0)||p.n.localeCompare(q.n)})}
  function customs(){var m={};Object.keys(obj(Z.all)).forEach(function(k){var it=obj(obj(Z.all[k]).it);Object.keys(it).forEach(function(id){var r=it[id];if(r&&r.cu&&r.n)m[r.n.toLowerCase()]=r.cu})});Z.ops.forEach(function(o){if(o.v&&o.v.cu&&o.v.n)m[o.v.n.toLowerCase()]=o.v.cu});return m}
  function find(n){var k=String(n||"").toLowerCase(),c=cmap()[k];if(c)return c;var u=customs()[k];if(u)return{n:n,c:u.c||"Custom",cost:u.cost,wt:u.wt,dmg:u.dmg,dt:u.dt,ac:u.ac,pr:u.pr,rar:u.rar,custom:1};return{n:n,c:"Item",custom:1}}
  function isSt(k){return chars().some(function(c){return c.k===k&&c.st})}
