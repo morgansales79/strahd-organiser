@@ -777,7 +777,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=340;var APPLABEL="1.744";
+var APPV=341;var APPLABEL="1.745";
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -2448,9 +2448,9 @@ function amUse(c,what){try{var m=tgMemb(c),k=amKind(what);if(!m||!k)return;var a
 function amLowList(){var o=[];S.party.forEach(function(m){var am=pcEq(m).am;["arrows","bolts","stones"].forEach(function(k){if(am[k]!==null&&am[k]<25)o.push((m.name||"Adventurer")+": "+am[k]+" "+AM_LAB[k].toLowerCase()+" left")})});return o}
 document.addEventListener("change",function(e){var el=e.target,d=el&&el.dataset;if(!d||!d.amk)return;var m=S.party.find(function(x){return x.id===d.amid});if(!m)return;pcEq(m).am[d.amk]=am1(el.value);save();render()});
 function pcEqUI(m){var e=pcEq(m),id=m.id,h='<details class="pcx" open><summary><b>Equipment</b> <span class="mute">weapons, armor and attuned items change AC, abilities and attacks</span></summary>';
- var n=e.dual?3:2,i;h+='<div class="sprow2" style="flex-wrap:wrap">';
+ var n=3,i;h+='<div class="sprow2" style="flex-wrap:wrap">';
  for(i=0;i<n;i++)h+='<div style="display:flex;gap:6px;align-items:flex-end;flex:1;min-width:250px">'+eqSlot(m,"w"+i,"Weapon "+(i+1),e.w[i])+eqSel(m,"b"+i,e.b[i])+'<label class="chk" style="flex:none;min-width:0" title="Counts as a magic weapon in combat (gets past resistance to nonmagical weapons)"><input type="checkbox" class="yn" data-eqm="'+id+'" data-eqf="g'+i+'"'+(e.mg[i]||e.b[i]>0?" checked":"")+(e.b[i]>0?" disabled":"")+'><span>Magical</span></label></div>';
- h+='</div><label class="chk"><input type="checkbox" class="yn" data-eqm="'+id+'" data-eqf="dual"'+(e.dual?" checked":"")+'><span>Dual Wielder feat (third weapon, +1 AC with two melee weapons)</span></label>';
+ h+='</div><label class="chk"><input type="checkbox" class="yn" data-eqm="'+id+'" data-eqf="dual"'+(e.dual?" checked":"")+'><span>Dual Wielder feat (+1 AC with two melee weapons, off-hand attacks with non-light weapons)</span></label>';
  h+='<div class="sprow2" style="flex-wrap:wrap"><div style="display:flex;gap:6px;align-items:flex-end;flex:1;min-width:250px">'+eqSlot(m,"armor","Armor",e.armor)+eqSel(m,"ab",e.ab)+'</div><div style="display:flex;gap:6px;align-items:flex-end;flex:1;min-width:250px">'+eqSlot(m,"shield","Shield",e.shield)+eqSel(m,"sb",e.sb)+'</div></div>';
  h+='<div class="sprow2" style="flex-wrap:wrap">'+[0,1,2].map(function(k){return eqSlot(m,"att"+k,"Attuned item "+(k+1),e.att[k])}).join("")+'</div>';
  h+='<div class="sprow2" style="flex-wrap:nowrap;align-items:flex-start;gap:8px">'+["arrows","bolts","stones"].map(function(k){var v=e.am[k];return'<label class="f" style="flex:1 1 0;min-width:0">'+{arrows:"Arrows",bolts:"Bolts",stones:"Stones"}[k]+'<input type="number" inputmode="numeric" min="0" data-amk="'+k+'" data-amid="'+id+'" value="'+(v===null?"":v)+'" placeholder="off" title="Leave blank to not track this ammunition">'+(v!==null&&v<25?'<span class="bad" style="font-size:.8em">\u26a0 Low: '+v+' left</span>':'')+'</label>'}).join("")+'</div>';
@@ -2498,12 +2498,12 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
  var P=ui.eqp;if(!P)return;var m2=S.party.find(function(x){return x.id===P.id});if(m2&&!b.dataset.cancel)eqPkSet(m2,P.f,b.dataset.eqpk);ui.eqp=null;clHide("eqpk")},true);
 document.addEventListener("input",function(e){var el=e.target;if(el&&el.dataset&&el.dataset.eqpq&&ui.eqp){ui.eqp.q=el.value;var pos=el.selectionStart;eqPkDraw();var i=document.getElementById("eqpq");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener("change",function(e){var el=e.target,d=el&&el.dataset;if(!d||!d.eqm)return;var m=S.party.find(function(x){return x.id===d.eqm});if(!m)return;var q=pcEq(m),f=d.eqf,v=el.type==="checkbox"?!!el.checked:el.value;
- if(f==="dual"){q.dual=v;if(!v){q.w[2]="";q.b[2]=0;q.mg[2]=false}}else if(/^g\d$/.test(f))q.mg[+f[1]]=!!v;else if(f==="ab")q.ab=parseInt(v,10)||0;else if(f==="sb")q.sb=parseInt(v,10)||0;else if(/^b\d$/.test(f))q.b[+f[1]]=parseInt(v,10)||0;
+ if(f==="dual"){q.dual=v}else if(/^g\d$/.test(f))q.mg[+f[1]]=!!v;else if(f==="ab")q.ab=parseInt(v,10)||0;else if(f==="sb")q.sb=parseInt(v,10)||0;else if(/^b\d$/.test(f))q.b[+f[1]]=parseInt(v,10)||0;
  eqApply(m);save();render()});
 /* attack buttons for the encounter */
 function clAtks(c){var out=[],m=tgMemb(c);
  if(c.wsOn){var en=wsEnOf(c);if(en)atkParse(en.statblock).forEach(function(a){if(/two-handed/.test(a.name))return;var p=a.parts[0];out.push({n:a.name,t:p?p.t:"",mg:false,hint:p&&p.d?p.n+"d"+p.d+(p.k?(p.k>0?"+":"")+p.k:"")+(p.t?" "+p.t:""):(p&&p.k?p.k+" "+p.t:"")})});return out}
- if(!m)return out;var e=pcEq(m);for(var i=0;i<(e.dual?3:2);i++){var w=e.w[i];if(!w)continue;var h=eqHint(m,w,e.b[i]),it=eqFind(w);var nm=w+(e.b[i]?" +"+e.b[i]:""),mgc=e.b[i]>0||e.mg[i]||(it&&it.mg);out.push({n:nm,np:eqProfOf(m,w)===false,t:h.t,mg:mgc,hint:h.txt+(it&&it.pr?" ("+it.pr+")":"")});
+ if(!m)return out;var e=pcEq(m);for(var i=0;i<3;i++){var w=e.w[i];if(!w)continue;var h=eqHint(m,w,e.b[i]),it=eqFind(w);var nm=w+(e.b[i]?" +"+e.b[i]:""),mgc=e.b[i]>0||e.mg[i]||(it&&it.mg);out.push({n:nm,np:eqProfOf(m,w)===false,t:h.t,mg:mgc,hint:h.txt+(it&&it.pr?" ("+it.pr+")":"")});
   if(it&&/Versatile \(/.test(it.pr||"")&&!e.shield){var h2=eqHint(m,w,e.b[i],true);out.push({n:nm+" (2H)",np:eqProfOf(m,w)===false,t:h2.t,mg:mgc,hint:h2.txt+" two-handed, needs a free hand"})}}
  return out}
 /* equipment tab */
@@ -2724,7 +2724,7 @@ function spHostile(sp){if(!sp)return false;var x=String(sp.x||"");if(sp.dc&&/wil
 /*SIDE-END*/
 /*DW-START*/
 function clDualIdx(c){var m=tgMemb(c);if(!m||c.wsOn)return[];var e=pcEq(m);if(e.shield)return[];var out=[];
- for(var i=0;i<(e.dual?3:2);i++){var w=e.w[i],it=w&&eqFind(w);if(!it)continue;var pr=it.pr||"";if(/Ranged/i.test(it.c)||/ammunition/i.test(pr)||/two-handed|heavy/i.test(pr))continue;if(!e.dual&&!/light/i.test(pr))continue;out.push(i)}
+ for(var i=0;i<3;i++){var w=e.w[i],it=w&&eqFind(w);if(!it)continue;var pr=it.pr||"";if(/Ranged/i.test(it.c)||/ammunition/i.test(pr)||/two-handed|heavy/i.test(pr))continue;if(!e.dual&&!/light/i.test(pr))continue;out.push(i)}
  return out}
 function clOffGo(cid,slot){var c=clCmb(cid),m=c&&tgMemb(c);if(!c||!m)return;var e=pcEq(m),w=e.w[slot],nm=w+(e.b[slot]?" +"+e.b[slot]:""),a=clAtks(c),idx=-1;a.forEach(function(x,i){if(idx<0&&x.n===nm)idx=i});if(idx<0)return;
  var pa=ui.pa&&ui.pa.id===S.turnId?ui.pa:(ui.pa={id:S.turnId,atk:0});pa.off=1;clHitOpen(cid,idx,true)}
