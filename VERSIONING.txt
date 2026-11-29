@@ -252,3 +252,4 @@ ROLLBACK POINT: 1.610 build 225 (git tag v1.610-stable, copy strahd-organiser-v1
 1.756 build 352: Every item in the inventory lists has an i button. It opens a panel with the item's stats, its description (the app's own text, SRD 5.1 text for gear, and weapon property rules) and links to look it up on D&D Beyond, 5e.tools or the web.
 1.757 build 353: The item i button is a neat outlined circle aligned with the name, and the Equipped toggle sits under the item name instead of in the right-hand controls.
 1.760 build 356: The Equipped toggle sits on the item name line, just right of the name and the i button.
+1.761 build 357: Every item now has a description stored in the app (works offline): SRD text where it exists, plus short summaries for the remaining gear, weapons, armor, packs, mounts, vehicles, trade goods and services.
