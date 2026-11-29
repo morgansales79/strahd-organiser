@@ -777,7 +777,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=339;var APPLABEL="1.743";
+var APPV=340;var APPLABEL="1.744";
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -1452,7 +1452,7 @@ function tgChange(e){var el=e.target,d=el.dataset,T=ui.tg;if(!d||!d.tg||!T)retur
  else if(g==="half"){T.half=!!el.checked;var k=tgCur();if(T.res&&k){T.res.rows.forEach(function(r){tgApplyRow(r,k.at)});save();render()}tgDraw()}
  else if(g==="rpass"&&T.res){var r3=T.res.rows[+d.i],k3=tgCur();if(r3&&k3&&el.value!=="x"){r3.rsv=r3.rsv||{nat:0,bon:0,tot:0,typed:true};r3.rsv.hand=true;r3.rsv.passed=el.value==="1";r3.rpend=false;tgApplyRow(r3,k3.at);save();render();tgDraw()}}
  else if(g==="pass"&&T.res){var r=T.res.rows[+d.i],k2=tgCur();if(r&&k2&&el.value!=="x"){r.pend=false;r.hand=true;r.passed=el.value==="1";tgApplyRow(r,k2.at);save();render();tgDraw()}}}
-function tgClose(){var el=document.getElementById("tgpop");if(el)el.style.display="none";var done=tgTurnDone();ui.tg=null;if(done)advanceTurn();else render()}
+function tgClose(){var el=document.getElementById("tgpop");if(el)el.style.display="none";var k0=tgCur(),done=tgTurnDone();ui.tg=null;if(done&&!(k0&&clHoldBonus(k0.mc)))advanceTurn();else render()}
 function tgClick(e){var T=ui.tg,el=document.getElementById("tgpop"),b=e.target.closest("[data-tg]");if(e.target===el){tgClose();return}if(!b||!T||b.tagName==="INPUT"||b.tagName==="SELECT")return;var g=b.dataset.tg,k=tgCur();
  if(g==="close"){tgClose()}
  else if(g==="roll"){tgRoll();render();tgDraw()}
@@ -1462,7 +1462,7 @@ function tgClick(e){var T=ui.tg,el=document.getElementById("tgpop"),b=e.target.c
  else if((g==="pv"||g==="rpv")&&k&&T.res){var ii=+b.dataset.i,rw=T.res.rows[ii],inp=document.getElementById((g==="pv"?"tgin":"tgrin")+ii),vv=parseInt(inp&&inp.value,10);if(!rw)return;if(isNaN(vv)){if(inp)inp.focus();return}
   if(g==="pv"){rw.pend=false;rw.hand=false;rw.typed=true;rw.tot=vv;rw.passed=vv>=k.at.dc}else{rw.rpend=false;rw.rsv={nat:vv,bon:0,tot:vv,typed:true,passed:T.rd&&vv>=T.rd.dc}}
   tgApplyRow(rw,k.at);save();render();tgDraw()}
- else if(g==="quick"&&k){var hh=atkRoll(k.mc,T.i,T.mode||"n");tgCount(1);el.style.display="none";atkPop(k.mc,hh);if(tgTurnDone()){ui.tg=null;advanceTurn()}else render()}}
+ else if(g==="quick"&&k){var hh=atkRoll(k.mc,T.i,T.mode||"n");tgCount(1);el.style.display="none";atkPop(k.mc,hh);if(tgTurnDone()){var k1=k;ui.tg=null;if(clHoldBonus(k1.mc))render();else advanceTurn()}else render()}}
 document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id&&/^cdin\d+$/.test(e.target.id)&&document.querySelector('[data-cd="raa"]')){e.preventDefault();var cs=Array.prototype.slice.call(document.querySelectorAll('input[id^="cdin"]')),cx=cs.indexOf(e.target);if(cx>-1&&cx<cs.length-1)cs[cx+1].focus();else document.querySelector('[data-cd="raa"]').click();return}
  if(e.key==="Enter"&&e.target&&e.target.getAttribute&&e.target.getAttribute("data-tgg")){e.preventDefault();var ins=Array.prototype.slice.call(document.querySelectorAll('#tgpop [data-tgg]')),ix=ins.indexOf(e.target);if(ix>-1&&ix<ins.length-1)ins[ix+1].focus();else{var bt=document.querySelector('#tgpop [data-tg="pall"]');if(bt)bt.click()}return}
  if(e.key==="Escape"){var el=document.getElementById("tgpop");if(el&&el.style.display!=="none")tgClose()}});
@@ -2104,11 +2104,17 @@ function clExtraAtk(m){if(!m)return 1;var best=1,cl=pcClasses(m),nm=String(m.cla
 function clAtkLim(c){var m=tgMemb(c);if(!m)return 0;
  if(c.wsOn){var en=S.enemies.find(function(e){return cmKey(e.name)===cmKey(c.wsName)}),mo=en?null:cmFind(c.wsName);if(en)return multiN(en);if(mo)return multiN({statblock:mo.sb});return 1}
  return clExtraAtk(m)}
+function clHasBonus(c){if(!c||c.ba)return false;
+ try{if(c.kind==="mon"){var en=wsEnOf(c);return!!(en&&en.statblock&&secItems(en.statblock,"BONUS ACTIONS").length)}
+ var m=tgMemb(c);if(!m)return false;
+ var cl=pcClasses(m).map(function(x){return x.k+":"+(x.lv||0)});if(cl.some(function(x){return/^(monk|barbarian|fighter):/.test(x)||/^rogue:([2-9]|1\d|20)$/.test(x)}))return true;
+ var map={};spAll().forEach(function(sp){map[sp.k]=sp});return pcCastKeys(m).some(function(x){return map[x.k]&&clActKind(map[x.k])==="bonus"})}catch(e){return false}}
+function clHoldBonus(c){if(!clHasBonus(c))return false;clTurnToast("<b>"+esc(c.name)+"</b>'s action is used. A bonus action is still available, so the turn stays open. Press Next turn when done.");return true}
 function clActDone(c,kind){if(S.noauto||!c||c.pet||S.turnId!==c.id||!tgMemb(c))return;
  var pa=ui.pa&&ui.pa.id===S.turnId?ui.pa:(ui.pa={id:S.turnId,atk:0}),lim=clAtkLim(c);
  if(kind==="atk"){if(pa.off){pa.off=0;pa.offDone=1}else{if(pa.pend){pa.used=pa.used||{};pa.used[pa.pend]=1}pa.atk++;if(pa.atk<lim){clTurnToast("<b>"+esc(c.name)+"</b>: attack "+pa.atk+" of "+lim+". Turn continues.");return}
   if(!pa.offDone&&!pa.offAsk&&clOffOk(c,pa)){pa.offAsk=1;cnPush({t:"offhand",cid:c.id});return}}}
- clTurnToast("<b>"+esc(c.name)+"</b>'s action is used, so the turn has ended.");advanceTurn()}
+ if(clHoldBonus(c))return; clTurnToast("<b>"+esc(c.name)+"</b>'s action is used, so the turn has ended.");advanceTurn()}
 function clOffOk(c,pa){if(!foesLive(c).length)return false;var m=tgMemb(c),e=m&&pcEq(m),di=clDualIdx(c);if(!e||di.length<2)return false;var pu=pa.used||{},nm=function(i){return e.w[i]+(e.b[i]?" +"+e.b[i]:"")};if(!di.some(function(i){return pu[nm(i)]}))return false;return di.some(function(i){return!pu[nm(i)]})}
 function clActKind(sp){var t=String(sp&&sp.t||"");return/bonus action/i.test(t)?"bonus":/reaction/i.test(t)?"reaction":"action"}
 /* hit */
@@ -2772,7 +2778,7 @@ function fxLeft(f){return f.dur===null?null:f.dur-(S.round-f.start)}
 function fxLeftTxt(L){return L<=20?L+" round"+(L===1?"":"s"):L<600?Math.ceil(L/10)+" min":(Math.round(L/60)/10)+" h"}
 function fxUseAction(c,kind,defer){if(!c||kind!=="action"||S.turnId!==c.id||S.noauto)return;
  if(tgMemb(c)&&c.kind==="pc"){clActDone(c,"act");return}
- var en=wsEnOf(c);ui.turnAtk={id:c.id,n:en?multiN(en):1,by:{}};if(!defer)advanceTurn()}
+ var en=wsEnOf(c);ui.turnAtk={id:c.id,n:en?multiN(en):1,by:{}};if(!defer&&!clHoldBonus(c))advanceTurn()}
 function fxDcOf(c){var en=wsEnOf(c)||S.enemies.filter(function(e){return e.id===c.ref})[0],r={dc:13,bonus:5};if(!en)return r;espBlocks(en.statblock).forEach(function(b,i){var t=b.lines.join(" "),d=t.match(/spell save DC\s*(\d+)/i),h=t.match(/([+−-]\s*\d+)\s*to hit with spell attacks/i);if(i===0||d){if(d)r.dc=+d[1];if(h)r.bonus=parseInt(h[1].replace(/−/g,"-").replace(/\s/g,""),10);else if(d)r.bonus=+d[1]-8}});return r}
 function espMake(sp,lvl,dc,bonus,clv){var dice=[];try{spDiceOf(sp,sp.l===0?clv:lvl).forEach(function(x){espDice(x.d,x.t).forEach(function(q){dice.push(q)})})}catch(e){}
  var base={sp:true,name:sp.n,grp:"",spk:sp.k,lvl:lvl,magic:true};
