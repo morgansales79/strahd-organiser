@@ -777,7 +777,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=341;var APPLABEL="1.745";
+var APPV=342;var APPLABEL="1.746";
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -2119,7 +2119,7 @@ function clOffOk(c,pa){if(!foesLive(c).length)return false;var m=tgMemb(c),e=m&&
 function clActKind(sp){var t=String(sp&&sp.t||"");return/bonus action/i.test(t)?"bonus":/reaction/i.test(t)?"reaction":"action"}
 /* hit */
 function clHitOpen(id,i){var c=clCmb(id),a=c&&i!==undefined&&i!==""?clAtks(c)[+i]:null;ui.ht={cid:id,tgt:"",amt:"",dice:"",type:a?a.t:"",magic:a?!!a.mg:false,what:a?a.n:"",hint:a?a.hint:"",err:""};clHitDraw();var am=c&&tgMemb(c);if(am)exhPop([{m:am,kind:"atk"}])}
-function clHitDraw(){var T=ui.ht;if(!T)return;var c=clCmb(T.cid);if(!c){clHide("hitov");return}
+function clHitDraw(){var T=ui.ht;if(!T)return;var c=clCmb(T.cid);if(!T.dz&&!String(T.dice||"").trim()&&T.hint){var hm=String(T.hint).match(/^\s*(\d+d\d+(?:\s*[+\-\u2212]\s*\d+)?)/);if(hm)T.dice=hm[1].replace(/\s+/g,"").replace(/\u2212/g,"-")}if(!c){clHide("hitov");return}
  var tl=foesLive(c),tg=clCmb(T.tgt);if(tg&&tl.indexOf(tg)<0&&tl.length){tg=tl[0];T.tgt=tg.id}if(!tg&&tl.length){tg=tl.filter(function(x){return x.kind==="mon"&&clTot(x)>0})[0]||tl[0];T.tgt=tg.id}
  var sel={};sel[T.tgt]=true;var fx=tg&&T.type?tgFactor(tg,T.type,T.magic):{f:1,w:""},el=clOv("hitov");
  T.off=T.off||{};var pl=clPend(c.id),ph=pl.length?'<div class="cllist">'+pl.map(function(e){return'<div class="clrow"><label class="chk"><input type="checkbox" data-clc="pe-on" data-id="'+e.id+'"'+(T.off[e.id]?"":" checked")+'><span><b>'+esc(e.n)+'</b>: add '+esc(e.dice)+(e.type?" "+esc(e.type):"")+' on this hit'+(e.note?'<span class="mute"> &middot; '+esc(e.note)+'</span>':'')+'</span></label><button data-clc="pe-end" data-id="'+e.id+'">End spell</button></div>'}).join("")+'</div>':'';
@@ -2276,7 +2276,7 @@ document.addEventListener("change",function(e){var el=e.target,k=el.dataset&&el.
  else if(k==="free"&&Cs){Cs.free=!!el.checked;clCastDraw()}
  else if(k==="pool"&&Cs){Cs.pool=el.value;clPoolPv()}});
 document.addEventListener("input",function(e){var el=e.target,k=el.dataset&&el.dataset.clc;if(!k)return;var T=ui.ht,Cs=ui.cs;
- if(k==="ht-amt"&&T)T.amt=el.value;else if(k==="ht-dice"&&T)T.dice=el.value;else if(k==="ht-what"&&T)T.what=el.value;
+ if(k==="ht-amt"&&T)T.amt=el.value;else if(k==="ht-dice"&&T){T.dice=el.value;T.dz=1}else if(k==="ht-what"&&T)T.what=el.value;
  else if(k==="amt"&&Cs)Cs.amt=el.value;else if(k==="dice"&&Cs)Cs.dice=el.value;else if(k==="pool"&&Cs){Cs.pool=el.value;clPoolPv()}});
 var _rCl=render;render=function(){var r=_rCl.apply(this,arguments);try{var hb=document.getElementById("hdcmb");if(hb)hb.hidden=!((S.clog&&S.clog.length)||(S.turnId&&S.combatants.length))}catch(e){}return r};
 
