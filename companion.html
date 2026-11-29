@@ -140,10 +140,23 @@ var SPCSS='.spw{display:flex;flex-direction:column;gap:12px}.sptabs{display:flex
 '.spnote{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.88rem;color:var(--mute)}.spwarn{border-color:#8a5a2a;color:#e8c9a0}'+
 '.spflt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.spflt .full{grid-column:1/-1}.spflt select,.spflt input{min-height:44px;padding:9px}.spchk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--text);font-size:.9rem}.spchk input{width:22px;height:22px;min-height:0;flex:none}'+
 '#spov{display:none;position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center}.spsh{background:var(--panel);border:2px solid var(--acc);border-bottom:0;border-radius:14px 14px 0 0;width:min(640px,100%);height:94dvh;display:flex;flex-direction:column;overflow:hidden}.spsh .hd{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.spsh .bd{overflow:auto;padding:4px 14px 20px;flex:1;-webkit-overflow-scrolling:touch}.sphd{display:flex;justify-content:space-between;gap:10px;align-items:center}'+
-'.spcnt{font-weight:700;font-size:1.05rem}.spcnt.full{color:#ffb86b}.sptile{display:flex;align-items:center;gap:10px;padding:2px 0}.sptile .tk{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--field);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}.sptile .tk.on{background:var(--acc);border-color:var(--acc)}.sptile .tk.dis{opacity:.35}.sptile .sph{flex:1;padding:8px 2px}.spmsg{min-height:1.2em;color:#ffb86b;font-size:.85rem}';
+'.spcnt{font-weight:700;font-size:1.05rem}.spcnt.full{color:#ffb86b}.sptile{display:flex;align-items:center;gap:10px;padding:2px 0}.sptile .tk{flex:none;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--field);color:#fff;font-size:1.3rem;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}.sptile .tk.on{background:var(--acc);border-color:var(--acc)}.sptile .tk.dis{opacity:.35}.sptile .sph{flex:1;padding:8px 2px}.spmsg{min-height:1.2em;color:#ffb86b;font-size:.85rem}'+
+'.sptx.sprc{white-space:normal}.sprc p{margin:0 0 7px}.sprc p:last-child{margin-bottom:0}.sprc ul{margin:0 0 7px 18px;padding:0}.sprc li{margin:2px 0}.sprc .sph3{margin:8px 0 3px}.sprc table{border-collapse:collapse;margin:4px 0 8px;font-size:.85rem}.sprc th,.sprc td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top}.sprc th{background:rgba(255,255,255,.07)}';
 
 var SP_CL=["Artificer","Bard","Cleric","Druid","Paladin","Ranger","Sorcerer","Warlock","Wizard"],SP_SCH=["Abjuration","Conjuration","Divination","Enchantment","Evocation","Illusion","Necromancy","Transmutation"];
 function spArr(x){if(Array.isArray(x))return x.filter(function(v){return v!=null});if(x&&typeof x==="object")return Object.keys(x).sort(function(a,b){return a-b}).map(function(k){return x[k]});return[]}
+/*SPRICH-START*/
+function spInl(t){return puEsc(t).replace(/\*\*\*([^*]+?)\*\*\*/g,"<b>$1</b>").replace(/\*\*([^*]+?)\*\*/g,"<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g,"<i>$1</i>")}
+function spRich(t){var L=String(t||"").split("\n"),o=[],i=0,c,rows,li;
+ while(i<L.length){var l=L[i];
+  if(/^\|/.test(l)){rows=[];while(i<L.length&&/^\|/.test(L[i])){rows.push(L[i]);i++}
+   rows=rows.filter(function(r){return!/^\|[\s|:-]+\|?$/.test(r)});
+   o.push('<div style="overflow-x:auto"><table>'+rows.map(function(r,ri){c=r.replace(/^\||\|\s*$/g,"").split("|");return"<tr>"+c.map(function(x){return(ri?"<td>":"<th>")+spInl(x.trim())+(ri?"</td>":"</th>")}).join("")+"</tr>"}).join("")+"</table></div>");continue}
+  if(/^- /.test(l)){li=[];while(i<L.length&&/^- /.test(L[i])){li.push("<li>"+spInl(L[i].slice(2))+"</li>");i++}o.push("<ul>"+li.join("")+"</ul>");continue}
+  if(/^#{3,}\s/.test(l)){o.push('<div class="sph3"><b>'+spInl(l.replace(/^#+\s*/,""))+"</b></div>");i++;continue}
+  if(l.trim())o.push("<p>"+spInl(l)+"</p>");i++}
+ return o.join("")}
+/*SPRICH-END*/
 function spMake(cfg){
  var Z={sec:"mine",node:null,all:null,cid:"",err:"",last:0,pend:null,flushing:false,lastV:0,lib:{q:"",cls:"",lv:"",sch:"",cc:false,rt:false,n:40},open:{},pk:null,msg:"",sig:"",loaded:false},tmr=null;
  function g(k){try{return cfg.store.get(k)}catch(e){return null}}function sv(k,v){try{cfg.store.set(k,v)}catch(e){}}
@@ -152,7 +165,7 @@ function spMake(cfg){
  function find(k){var sp=map()[k];if(sp)return sp;var cs=spArr(info()&&info().cs),i;for(i=0;i<cs.length;i++)if(cs[i].k===k)return{n:cs[i].n,l:+cs[i].l||0,s:cs[i].s||"Custom",t:cs[i].t||"",r:cs[i].r||"",d:cs[i].d||"",c:"",cl:[],x:cs[i].x||"",cc:cs[i].cc,custom:1};return null}
  function keyOf(sp){return sp.custom?null:"s:"+sp.n}
  function curList(){if(Z.pend)return Z.pend.l.slice();var p=Z.node&&Z.node.pr;return p?spArr(p.l).filter(function(k){return typeof k==="string"}):[]}
- function body(sp){var meta=[sp.t,sp.r,sp.c,sp.d].filter(Boolean).map(puEsc).join(" · ");return'<div class="spmeta">'+meta+'</div><div class="sptx">'+puEsc(sp.x||"")+(sp.h?"\n\n"+puEsc(sp.h):"")+'</div>'+(sp.cl&&sp.cl.length?'<div class="pumute">'+puEsc(sp.cl.join(", "))+'</div>':'')}
+ function body(sp){var meta=[sp.t,sp.r,sp.c,sp.d].filter(Boolean).map(puEsc).join(" · ");return'<div class="spmeta">'+meta+'</div><div class="sptx sprc">'+spRich(sp.x||"")+(sp.h?spRich("***At higher levels.*** "+sp.h):"")+'</div>'+(sp.cl&&sp.cl.length?'<div class="pumute">'+puEsc(sp.cl.join(", "))+'</div>':'')}
  function tags(sp){return(sp.cc?" · concentration":"")+(sp.rt?" · ritual":"")}
  function row(sp,k,badge){var o=!!Z.open[k];return'<div class="spr"><button class="sph" data-sp="tg" data-k="'+puEsc(k)+'" aria-expanded="'+o+'"><span><b>'+puEsc(sp.n)+'</b><span class="pumute">'+(sp.l?"Level "+sp.l:"Cantrip")+' · '+puEsc(sp.s||"")+puEsc(tags(sp))+'</span></span>'+(badge||"")+'<span class="spar">'+(o?"▲":"▼")+'</span></button>'+(o?'<div class="spb">'+body(sp)+'</div>':'')+'</div>'}
  function listHtml(keys,badgeFn){var by={};keys.forEach(function(k){var sp=find(k);if(sp)(by[sp.l]=by[sp.l]||[]).push([k,sp])});var ls=Object.keys(by).map(Number).sort(function(a,b){return a-b});
