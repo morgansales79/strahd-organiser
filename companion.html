@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Party Purse</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Curse of Strahd Companion</title>
 <script src="companion-spells.js" defer onload="window.spLoaded&&window.spLoaded()"></script>
 <script src="companion-items.js" defer onload="window.ivLoaded&&window.ivLoaded()"></script>
 <link rel="manifest" href="companion.webmanifest"><meta name="theme-color" content="#16121a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -7,13 +7,13 @@
 :root{--bg:#16121a;--panel:#201a26;--line:#3a2f43;--text:#e8e2d6;--mute:#9a91a6;--acc:#c0334d;--acc2:#8fa0c8;--field:#120f16}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:640px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font-size:1.3rem;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{font-size:1.05rem;line-height:1.2;margin:0;min-width:0}
 .who{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
 input,select{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:46px}
 label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:.85rem}
 .set{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
 </style></head><body>
-<div class="wrap"><header><h1>Party Purse</h1><button class="who" id="who" hidden></button></header>
+<div class="wrap"><header><h1>Curse of Strahd Companion</h1><button class="who" id="who" hidden></button></header>
 <div id="setup"></div><div class="putabs" id="topnav" hidden><button data-sec="purse">Purse &amp; treasure</button><button data-sec="spells">Spells</button><button data-sec="inv">Inventory</button></div><div id="app-main"></div><div id="sp-main" hidden></div><div id="inv-main" hidden></div><div class="pumute" id="pust" style="text-align:center"></div><div class="pumute" style="text-align:center;font-size:.72rem;opacity:.7">Party Purse 2.0</div></div>
 <script>
 /* ===== PURSE CORE (shared by the organiser and the phone app) ===== */
