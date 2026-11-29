@@ -777,7 +777,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=357;var APPLABEL="1.761";
+var APPV=358;var APPLABEL="1.762";
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -7575,6 +7575,53 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-SPS.at>=(fast?4000:15000)){SPS.at=Date.now();spsTick()}},2000);
 var _restLongSps=restLong;restLong=function(){var r=_restLongSps.apply(this,arguments);try{if(S.pu&&S.pu.lock&&!SBX.on){S.pu.lock=false;save();SPS.ok=0;spsTick();clTurnToast("Players can change prepared spells again")}}catch(e){}return r};
 /*SPS-END*/
+/*INS-START*/
+/* Player inventories: the organiser shares every character's inventory with the phone app and merges back what players change there.
+   Each item is merged on its own (three-way, against the last synced copy), so nothing doubles up and edits on both sides survive. */
+var INS={busy:false,ok:0,err:"",at:0};
+function insSt(){var c=S.pu&&S.pu.code;if(!c)return{};try{return JSON.parse(puStore().get("ins-"+c)||"{}")||{}}catch(e){return{}}}
+function insSave(st){var c=S.pu&&S.pu.code;if(c)puStore().set("ins-"+c,JSON.stringify(st))}
+function insPatch(code,p,o){return fetch(puUrl(code,p),{method:"PATCH",body:JSON.stringify(o)}).then(puJ)}
+function insSig(r){return String(r.n)+"|"+(parseInt(r.q,10)||1)+"|"+String(r.note||"")}
+function insRec(r){var o={n:r.n,q:parseInt(r.q,10)||1,t:Date.now(),w:"DM"};if(r.note)o.note=String(r.note);var it=eqFind(r.n);if(it&&it.custom){o.cu={c:it.c||"Custom"};["cost","wt","dmg","dt","ac"].forEach(function(f){if(it[f])o.cu[f]=String(it[f])});if(it.pr)o.cu.pr=String(it.pr);var rm=/^Rarity:\s*([^.]+)\./.exec(it.pr||"");if(rm)o.cu.rar=rm[1].trim()}return o}
+function insX(m,s,now){var fl={},eq={},kd={};Object.keys(s.fl||{}).forEach(function(id){if(now-s.fl[id].t<12e4)fl[id]=s.fl[id];else delete s.fl[id]});
+ invOf(m).forEach(function(r){var n=invEqCount(m,r.n);if(n)eq[r.id]=n;var k=invKind(eqFind(r.n));if(k)kd[r.id]=k});
+ var x={n:String(m.name||"").trim(),cap:invCap(m),eq:eq,kd:kd};if(Object.keys(fl).length)x.fl=fl;return x}
+function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||INS.busy||navigator.onLine===false)return Promise.resolve();
+ INS.busy=true;var st=insSt(),changed=[],notes=[];
+ return puGet(code,"inv").then(function(all){all=all&&typeof all==="object"?all:{};var jobs=[],err=null;
+  S.party.forEach(function(m){var nm=String(m.name||"").trim();if(!nm)return;var k=spsKey(m.id),s=st[k]=st[k]||{},B=s.b=s.b||{},fl=s.fl=s.fl||{},node=all[k]||{},R=node.it&&typeof node.it==="object"?node.it:{},rq=node.rq&&typeof node.rq==="object"?node.rq:{},patch={},dirty=false,now=Date.now();
+   invSyncEq(m);var L={};invOf(m).forEach(function(r){L[r.id]=r});
+   var tag=function(r){return r&&r.w&&r.w!=="DM"?" (phone: "+r.w+")":" (phone)"};
+   var ids={};Object.keys(L).forEach(function(i){ids[i]=1});Object.keys(R).forEach(function(i){ids[i]=1});
+   Object.keys(ids).forEach(function(id){var l=L[id],r=R[id],ok=r&&typeof r==="object"&&r.n,b=B[id],ls=l?insSig(l):null,rs=ok?insSig(r):null;
+    if(l&&ok){if(ls===rs)B[id]=ls;
+     else if(rs===b){patch["it/"+id]=insRec(l);B[id]=ls}
+     else{var oq=l.q||1,on=l.note||"";l.n=r.n;l.q=Math.max(1,Math.min(9999,parseInt(r.q,10)||1));l.note=String(r.note||"");
+      if(!eqFind(r.n)&&r.cu)insCustom(r);
+      invLog(m,r.n+(oq!==l.q?": quantity "+oq+" to "+l.q:(on!==l.note?": note changed":": updated"))+tag(r));B[id]=insSig(l);dirty=true}}
+    else if(l){if(b!==undefined&&ls===b){if(invEqCount(m,l.n))invUneq(m,l.n);invLog(m,"Removed "+(l.q||1)+" × "+l.n+tag(null));m.inv=invOf(m).filter(function(x){return x.id!==id});delete B[id];dirty=true}
+     else{patch["it/"+id]=insRec(l);B[id]=ls}}
+    else if(ok){if(b!==undefined&&rs===b){patch["it/"+id]=null;delete B[id]}
+     else{if(!eqFind(r.n)&&r.cu)insCustom(r);var same=invOf(m).filter(function(x){return x.n.toLowerCase()===String(r.n).toLowerCase()})[0],q=Math.max(1,Math.min(9999,parseInt(r.q,10)||1));
+      if(same){same.q=Math.min(9999,(same.q||1)+q);patch["it/"+id]=null;patch["it/"+same.id]=insRec(same);B[same.id]=insSig(same);delete B[id];invLog(m,"Added "+q+" × "+same.n+" (now "+same.q+")"+tag(r))}
+      else{var row={id:id,n:r.n,q:q,note:String(r.note||"")};invOf(m).push(row);B[id]=insSig(row);invLog(m,"Added "+q+" × "+r.n+tag(r))}dirty=true}}
+    else delete B[id]});
+   Object.keys(rq).forEach(function(id){var q=rq[id],r=invOf(m).filter(function(x){return x.id===id})[0];patch["rq/"+id]=null;if(!r||!q)return;var it=eqFind(r.n),want=+q.e?1:0,have=invEqCount(m,r.n)>0;
+    if(want&&!have){var sl=invSlotFor(m,it);if(!sl){fl[id]={m:"No free "+({w:"weapon",armor:"armor",shield:"shield",att:"attuned item"}[invKind(it)]||"")+" slot. Unequip something on the organiser first.",t:now}}else{delete fl[id];invLog(m,"Equipped "+it.n+tag(q));eqPkSet(m,sl,it.n);dirty=true}}
+    else if(!want&&have){delete fl[id];invUneq(m,r.n);dirty=true}});
+   var x=insX(m,s,now),xs=JSON.stringify(x);if(s.xs!==xs){x.t=now;patch.x=x;s.xs=xs}
+   if(dirty)changed.push(m);
+   if(Object.keys(patch).length)jobs.push(insPatch(code,"inv/"+k,patch).then(null,function(e){err=err||e;s.xs="";Object.keys(patch).forEach(function(p){if(/^it\//.test(p))delete B[p.slice(3)]})}))});
+  return Promise.all(jobs).then(function(){insSave(st);
+   if(changed.length){save();try{clTurnToast(esc(changed.map(function(m){return m.name}).join(", "))+" inventory changed on a phone")}catch(e){}
+    try{var ae=document.activeElement;if((ui.tab==="Party"||ui.tab==="Spells")&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))&&!ui.pk&&!ui.invmv)render()}catch(e){}
+    try{if(ui.inv&&!ui.invIn)invDraw()}catch(e){}}
+   if(err)throw err;INS.err="";INS.ok=Date.now()})
+ }).then(null,function(e){INS.err=spsErr(e)}).then(function(){INS.busy=false})}
+function insCustom(r){S.items=arr(S.items);var cu=r.cu||{};if(S.items.some(function(i){return i.n.toLowerCase()===String(r.n).toLowerCase()}))return;S.items.push({id:uid(),n:String(r.n),c:cu.c||"Custom",cost:cu.cost||"",wt:cu.wt||"",dmg:cu.dmg||"",dt:cu.dt||"",ac:cu.ac||"",pr:cu.pr||""})}
+setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-INS.at>=(fast?4000:15000)){INS.at=Date.now();insTick()}},2000);
+/*INS-END*/
 
 /*PURSE-END*/
 /*LOOT-START*/
