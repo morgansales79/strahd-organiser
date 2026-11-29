@@ -1,0 +1,34 @@
+// Ammo counts come from the inventory; shots deduct from it; phone/organiser sync keeps the piece count
+const {chromium}=require('playwright');const path=require('path');
+const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
+const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const store={};const b=await chromium.launch();
+ const dmCtx=await b.newContext({viewport:{width:1280,height:900}});await dmCtx.route(/firebasedatabase\.app/,FB(store));
+ const phCtx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await phCtx.route(/firebasedatabase\.app/,FB(store));
+ const dm=await dmCtx.newPage(),ph=await phCtx.newPage();const errs=[];[dm,ph].forEach(p=>{p.on('pageerror',e=>errs.push(e.message))});
+ await dm.goto('file://'+ROOT+'/index.html');await dm.waitForTimeout(1200);
+ const r=await dm.evaluate((code)=>{S.pu={code:code,lock:false};S.party=[];tpMake().slice(0,2).forEach(m=>S.party.push(m));var a=S.party[0];
+  var before=amCount(a,"arrows");invAdd(a,"Arrows (20)",2);var c0=amCount(a,"arrows");
+  var c={kind:"pc",ref:a.id,name:a.name};for(var i=0;i<5;i++)amUse(c,"Shortbow");var c1=amCount(a,"arrows"),row=amRows(a,"arrows")[0];
+  var tag=amTag(a,"Shortbow");invAdd(a,"Arrows (20)",1);var c2=amCount(a,"arrows");
+  save();return{before:before,c0:c0,c1:c1,q:row.q,tag:tag,c2:c2,u:amRows(a,"arrows")[0].u}},CODE);
+ console.log(JSON.stringify(r));
+ ok(r.before===null,'untracked before ammo is in the inventory');ok(r.c0===40,'2 packs = 40 arrows');ok(r.c1===35,'5 shots leave 35');ok(r.q===3&&r.u===55,'55 arrows = 3 packs');ok(/35/.test(r.tag),'combat tag shows 35');ok(r.c2===55,'adding a pack gives 55');
+ await dm.evaluate(()=>insTick());await dm.waitForTimeout(600);
+ const k=Object.keys(store.parties[CODE].inv).find(x=>store.parties[CODE].inv[x].x.n===store.parties[CODE].inv[x].x.n);
+ const k0=Object.keys(store.parties[CODE].inv).find(x=>Object.values(store.parties[CODE].inv[x].it||{}).some(i=>/Arrows/.test(i.n)));
+ ok(Object.values(store.parties[CODE].inv[k0].it).some(i=>/Arrows/.test(i.n)&&i.u===55),'piece count published');
+ const nm=store.parties[CODE].inv[k0].x.n;
+ await ph.goto('file://'+ROOT+'/companion.html?c='+CODE);await ph.evaluate((n)=>{localStorage.setItem('pu-name',n);localStorage.setItem('pu-sec','inv')},nm);await ph.reload();await ph.waitForTimeout(2500);
+ const val=await ph.locator('.ivr',{hasText:'Arrows'}).first().locator('[data-ivu]').inputValue();ok(val==='55','phone shows 55 pieces');
+ await ph.locator('.ivr',{hasText:'Arrows'}).first().locator('[data-iv="dec"]').click();await ph.waitForTimeout(1500);
+ ok(Object.values(store.parties[CODE].inv[k0].it).some(i=>/Arrows/.test(i.n)&&i.u===35),'phone minus takes a pack (35)');
+ await dm.evaluate(()=>insTick());await dm.waitForTimeout(600);
+ ok(await dm.evaluate(()=>amCount(S.party[0],"arrows"))===35,'organiser count follows the phone');
+ await dm.evaluate(()=>{var a=S.party[0],c={kind:"pc",ref:a.id,name:a.name};amUse(c,"Shortbow");save()});await dm.evaluate(()=>insTick());await dm.waitForTimeout(600);
+ ok(Object.values(store.parties[CODE].inv[k0].it).some(i=>/Arrows/.test(i.n)&&i.u===34),'a shot is published (34)');
+ // move one pack to the second character
+ await dm.evaluate(()=>{var a=S.party[0],t=S.party[1],row=amRows(a,"arrows")[0];ui.invmv={id:a.id,rid:row.id,to:t.id,q:1};invMvDraw();document.querySelector('[data-invm="go"]').click()});
+ const mv=await dm.evaluate(()=>[amCount(S.party[0],"arrows"),amCount(S.party[1],"arrows")]);console.log(mv);
+ ok(mv[0]===14&&mv[1]===20,'moving one pack: 34 -> 14 left, 20 received');
+ console.log('errors:',errs.length?errs:'none');ok(errs.length===0,'no page errors');console.log(fails?fails+' FAILURES':'ALL PASSED');await b.close();process.exit(fails?1:0)})();

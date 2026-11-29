@@ -280,8 +280,8 @@ function ivMake(cfg){
  function find(n){var k=String(n||"").toLowerCase(),c=cmap()[k];if(c)return c;var u=customs()[k];if(u)return{n:n,c:u.c||"Custom",cost:u.cost,wt:u.wt,dmg:u.dmg,dt:u.dt,ac:u.ac,pr:u.pr,rar:u.rar,custom:1};return{n:n,c:"Item",custom:1}}
  function curK(){var cs=chars();if(!cs.length)return"";if(cs.some(function(c){return c.k===Z.who}))return Z.who;var me=String(cfg.who()||"").trim().toLowerCase(),f=cs.filter(function(c){return c.n.trim().toLowerCase()===me})[0];return(f||cs[0]).k}
  function node(k){return obj(Z.all&&Z.all[k])}
- function items(k){var m={},it=obj(node(k).it);Object.keys(it).forEach(function(id){var r=it[id];if(r&&r.n)m[id]={id:id,n:r.n,q:+r.q||1,note:r.note||"",cu:r.cu}});
-  Z.ops.forEach(function(o){if(o.k!==k||o.p.indexOf("it/")!==0)return;var id=o.p.slice(3);if(o.v===null)delete m[id];else m[id]={id:id,n:o.v.n,q:+o.v.q||1,note:o.v.note||"",cu:o.v.cu}});
+ function items(k){var m={},it=obj(node(k).it);Object.keys(it).forEach(function(id){var r=it[id];if(r&&r.n)m[id]={id:id,n:r.n,q:+r.q||1,note:r.note||"",cu:r.cu,u:r.u!=null?+r.u:undefined}});
+  Z.ops.forEach(function(o){if(o.k!==k||o.p.indexOf("it/")!==0)return;var id=o.p.slice(3);if(o.v===null)delete m[id];else m[id]={id:id,n:o.v.n,q:+o.v.q||1,note:o.v.note||"",cu:o.v.cu,u:o.v.u!=null?+o.v.u:undefined}});
   return Object.keys(m).map(function(id){return m[id]}).sort(function(a,b){return a.n.localeCompare(b.n,undefined,{sensitivity:"base"})})}
  function pendEq(k,id){var r=obj(node(k).rq)[id]||null;Z.ops.forEach(function(o){if(o.k===k&&o.p==="rq/"+id)r=o.v});return r}
  function eqOf(k,id){var r=pendEq(k,id);if(r)return+r.e?1:0;return+obj(obj(node(k).x).eq)[id]||0}
@@ -290,9 +290,14 @@ function ivMake(cfg){
  function persist(){sv("iv-ops",JSON.stringify({code:cfg.code(),ops:Z.ops}))}
  function enq(k,p,v){Z.ops=Z.ops.filter(function(o){return!(o.k===k&&o.p===p)});Z.ops.push({k:k,p:p,v:v});persist();draw();clearTimeout(tmr);tmr=setTimeout(flush,500)}
  function setItem(k,id,v){if(v)v.t=Date.now(),v.w=cfg.who();enq(k,"it/"+id,v)}
+ function isAm(n){return/^(arrows?|(crossbow )?bolts?|(sling )?(bullets?|stones?))\b/i.test(String(n||""))}
+ function pack(n){var m=/\((\d+)\)\s*$/.exec(String(n||""));return m?+m[1]:1}
+ function units(r){return r.u!=null?r.u:r.q*pack(r.n)}
+ function setQty(k,r,nq){if(isAm(r.n)){var pk=pack(r.n),nu=Math.max(0,units(r)+(nq-r.q)*pk);setItem(k,r.id,{n:r.n,q:Math.max(1,Math.min(9999,Math.ceil(nu/pk))),note:r.note,cu:r.cu,u:nu})}else setItem(k,r.id,{n:r.n,q:nq,note:r.note,cu:r.cu})}
+ function setUnits(k,r,nu){nu=Math.max(0,Math.min(99999,nu));setItem(k,r.id,{n:r.n,q:Math.max(1,Math.ceil(nu/pack(r.n))),note:r.note,cu:r.cu,u:nu})}
  function newId(){return"p"+Math.random().toString(36).slice(2,9)}
  function addTo(k,n,q,extra){var have=items(k).filter(function(r){return r.n.toLowerCase()===String(n).toLowerCase()})[0];q=Math.max(1,Math.min(9999,parseInt(q,10)||1));
-  if(have)setItem(k,have.id,{n:have.n,q:Math.min(9999,have.q+q),note:have.note||"",cu:have.cu});else{var v={n:n,q:q};if(extra)v.cu=extra;setItem(k,newId(),v)}}
+  if(have)setQty(k,have,Math.min(9999,have.q+q));else{var v={n:n,q:q};if(extra)v.cu=extra;setItem(k,newId(),v)}}
  function esc(s){return puEsc(s)}
  function stTxt(){return Z.err?Z.err:Z.ops.length?"Sending changes…":Z.last?"Live · updated "+new Date(Z.last).toLocaleTimeString("en-GB"):"Connecting…"}
  function match(x){var q=Z.q.trim().toLowerCase().replace(/[’`]/g,"'"),c=Z.cat;
@@ -311,7 +316,7 @@ function ivMake(cfg){
   return(a.length?'<div class="pumute">'+a.length+' of '+total+' item'+(total===1?"":"s")+', A to Z</div>':'')+a.map(function(r){var x=find(r.n),kd=kindOf(k,r.id,r.n),pe=pendEq(k,r.id),on=eqOf(k,r.id),msg=obj(fl[r.id]),showMsg=msg.m&&Date.now()-(+msg.t||0)<12e4&&!pe,lb=Math.round(ivLb(x.wt)*r.q*100)/100,st=stats(x);
    var eq=kd?'<label class="ivtog"><input type="checkbox" data-iv="eqt" data-id="'+r.id+'"'+(on?" checked":"")+'>Equipped'+(pe?" …":"")+'</label>':"";
    return'<div class="ivr"><div class="ivnm"><b>'+esc(r.n)+'</b>'+iBtn(r.n)+eq+'</div><div class="ivst">'+meta(x)+(st?' · '+st:'')+(lb?' · '+lb+' lb total':'')+'</div>'+(showMsg?'<div class="ivbad">'+esc(msg.m)+'</div>':'')+
-    '<div class="ivact"><button data-iv="dec" data-id="'+r.id+'" aria-label="One fewer">−</button><input type="number" class="ivq" min="1" max="9999" value="'+r.q+'" data-ivqty="'+r.id+'" aria-label="Quantity"><button data-iv="inc" data-id="'+r.id+'" aria-label="One more">+</button><input class="ivnote" data-ivnote="'+r.id+'" value="'+esc(r.note)+'" placeholder="Note" aria-label="Note"><button data-iv="mv" data-id="'+r.id+'">Move</button><button class="del" data-iv="del" data-id="'+r.id+'" aria-label="Remove '+esc(r.n)+'">×</button></div></div>'}).join("")+(a.length?'':'<div class="pumute">'+(total?'No carried items match.':'Nothing carried yet. Use Add items.')+'</div>')}
+    '<div class="ivact"><button data-iv="dec" data-id="'+r.id+'" aria-label="One fewer">−</button><input type="number" class="ivq" min="1" max="9999" value="'+r.q+'" data-ivqty="'+r.id+'" aria-label="Quantity"><button data-iv="inc" data-id="'+r.id+'" aria-label="One more">+</button>'+(isAm(r.n)?'<span class="ivst">pieces left</span><input type="number" class="ivq" min="0" max="99999" value="'+units(r)+'" data-ivu="'+r.id+'" aria-label="Pieces left">':'')+'<input class="ivnote" data-ivnote="'+r.id+'" value="'+esc(r.note)+'" placeholder="Note" aria-label="Note"><button data-iv="mv" data-id="'+r.id+'">Move</button><button class="del" data-iv="del" data-id="'+r.id+'" aria-label="Remove '+esc(r.n)+'">×</button></div></div>'}).join("")+(a.length?'':'<div class="pumute">'+(total?'No carried items match.':'Nothing carried yet. Use Add items.')+'</div>')}
  function formHtml(){var F=Z.form;if(!F)return"";var f=function(key,l,ph,full){return'<label'+(full?' class="full"':'')+'>'+l+'<input data-ivf="'+key+'" value="'+esc(F[key]||"")+'" placeholder="'+(ph||"")+'"></label>'};
   return'<div class="spcard"><h3>Custom item</h3><div class="ivfl">'+f("n","Name","Item name",1)+'<label>Category<select data-ivf="c">'+cats().concat(["Custom"]).filter(function(c,i,a){return a.indexOf(c)===i}).map(function(c){return'<option'+((F.c||"Custom")===c?" selected":"")+'>'+esc(c)+'</option>'}).join("")+'</select></label>'+f("q","Quantity","1")+f("cost","Cost","15 gp")+f("wt","Weight","3 lb")+f("dmg","Damage","1d8")+f("dt","Damage type","slashing")+f("ac","AC","AC 14 + Dex")+f("rar","Rarity","Rare")+'<label class="full">Description<textarea data-ivf="pr" rows="3" placeholder="What it does, properties, charges...">'+esc(F.pr||"")+'</textarea></label></div>'+(F.err?'<div class="pubad">'+esc(F.err)+'</div>':'')+'<div class="purow"><button class="pub" data-iv="fsave">Save and add</button><button class="pub2" data-iv="fx">Cancel</button></div></div>'}
  function head(){var cs=chars(),k=curK(),nd=node(k).x||{},cap=+nd.cap||0,t=weight(k);
@@ -351,15 +356,16 @@ function ivMake(cfg){
   else if(a==="fsave"){var F=Z.form,nm=String(F.n||"").trim();if(!nm){F.err="Give the item a name.";draw();return}if(cmap()[nm.toLowerCase()]||customs()[nm.toLowerCase()]){F.err="An item called “"+nm+"” already exists. Find it in the list instead.";draw();return}
    var cu={c:F.c||"Custom"};["cost","wt","dmg","dt","ac"].forEach(function(f){if(F[f])cu[f]=F[f]});cu.pr=(F.rar?"Rarity: "+F.rar+". ":"")+(F.pr||"");if(F.rar)cu.rar=F.rar;addTo(k,nm,F.q,cu);Z.form=null;Z.tab="carried";draw()}
   else if(a==="add"){var inp=document.querySelector('[data-ivq="'+(window.CSS&&CSS.escape?CSS.escape(b.dataset.n):b.dataset.n)+'"]');addTo(k,b.dataset.n,inp&&inp.value);b.textContent="Added ✓";setTimeout(list,700)}
-  else if(a==="inc"&&(r=row()))setItem(k,r.id,{n:r.n,q:Math.min(9999,r.q+1),note:r.note,cu:r.cu});
-  else if(a==="dec"&&(r=row()))setItem(k,r.id,{n:r.n,q:Math.max(1,r.q-1),note:r.note,cu:r.cu});
+  else if(a==="inc"&&(r=row()))setQty(k,r,Math.min(9999,r.q+1));
+  else if(a==="dec"&&(r=row()))setQty(k,r,Math.max(1,r.q-1));
   else if(a==="del"&&(r=row())){if(confirm("Remove "+r.q+" × "+r.n+" from "+((chars().filter(function(c){return c.k===k})[0]||{}).n||"this character")+"?"))setItem(k,r.id,null)}
   else if(a==="mv"&&(r=row())){var o=chars().filter(function(c){return c.k!==k})[0];if(!o)return;Z.mv={k:k,id:r.id,to:o.k,q:r.q};mvOv()}
   else if(a==="mvgo"&&Z.mv){var V=Z.mv,to=document.getElementById("ivmvto").value,q=Math.max(1,parseInt(document.getElementById("ivmvq").value,10)||1),rr=items(V.k).filter(function(x){return x.id===V.id})[0];if(!rr||!to)return;q=Math.min(q,rr.q);
-   addTo(to,rr.n,q,rr.cu);if(q>=rr.q)setItem(V.k,rr.id,null);else setItem(V.k,rr.id,{n:rr.n,q:rr.q-q,note:rr.note,cu:rr.cu});closeOv();draw()}}
+   var mvu=isAm(rr.n)?(q>=rr.q?units(rr):q*pack(rr.n)):0;addTo(to,rr.n,q,rr.cu);if(mvu){var tr=items(to).filter(function(x){return x.n.toLowerCase()===rr.n.toLowerCase()})[0];if(tr)setUnits(to,tr,units(tr)-q*pack(rr.n)+mvu)}if(q>=rr.q)setItem(V.k,rr.id,null);else if(mvu)setUnits(V.k,rr,units(rr)-mvu);else setItem(V.k,rr.id,{n:rr.n,q:rr.q-q,note:rr.note,cu:rr.cu});closeOv();draw()}}
  function inp(e){var t=e.target;if(!t)return;var d=t.dataset||{},isTxt=t.type==="search"||t.type==="text"||t.type==="number"||t.tagName==="TEXTAREA";
-  if(d.ivnote&&e.type==="change"){var k=curK(),r=items(k).filter(function(x){return x.id===d.ivnote})[0];if(r&&(r.note||"")!==t.value)setItem(k,r.id,{n:r.n,q:r.q,note:t.value,cu:r.cu});return}
-  if(d.ivqty&&e.type==="change"){var k2=curK(),r2=items(k2).filter(function(x){return x.id===d.ivqty})[0];if(r2){var q=Math.max(1,Math.min(9999,parseInt(t.value,10)||1));if(q!==r2.q)setItem(k2,r2.id,{n:r2.n,q:q,note:r2.note,cu:r2.cu});else draw()}return}
+  if(d.ivnote&&e.type==="change"){var k=curK(),r=items(k).filter(function(x){return x.id===d.ivnote})[0];if(r&&(r.note||"")!==t.value)setItem(k,r.id,{n:r.n,q:r.q,note:t.value,cu:r.cu,u:r.u});return}
+  if(d.ivqty&&e.type==="change"){var k2=curK(),r2=items(k2).filter(function(x){return x.id===d.ivqty})[0];if(r2){var q=Math.max(1,Math.min(9999,parseInt(t.value,10)||1));if(q!==r2.q)setQty(k2,r2,q);else draw()}return}
+  if(d.ivu&&e.type==="change"){var k4=curK(),r4=items(k4).filter(function(x){return x.id===d.ivu})[0];if(r4)setUnits(k4,r4,parseInt(t.value,10)||0);return}
   if(d.ivf){if(t.tagName==="SELECT"?e.type==="change":e.type==="input")Z.form[d.ivf]=t.value;return}
   if(d.iv==="eqt"&&e.type==="change"){var k3=curK();enq(k3,"rq/"+d.id,{e:t.checked?1:0,t:Date.now(),w:cfg.who()});return}
   if(!t.id)return;
