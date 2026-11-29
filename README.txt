@@ -145,3 +145,5 @@ v1.114 (build 77): All missing monster statblocks added (vampire, mephit, nothic
 v1.120 (build 78): Short and long rest popups have Day/Night and Wilderness/Road/Safe sliders and roll random encounters while resting, with a Go to encounter button.
 
 v1.121 (build 79): Search boxes for the travel start/destination; Wilderness / Road / Safe labels under the rest slider.
+
+Player spells (v1.741): the phone app (companion.html) now has a Spells section. Upload companion-spells.js (the text of every spell) next to companion.html. After a spell text change in the organiser, run `node tools/gen-companion-spells.js` to rebuild it. Spell data travels through the same Firebase database as the purse (under parties/<code>/spells), so the database rules must allow everything under parties/<code>, not only log and roster.
