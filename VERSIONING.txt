@@ -249,3 +249,4 @@ ROLLBACK POINT: 1.610 build 225 (git tag v1.610-stable, copy strahd-organiser-v1
 1.753 build 349: Inventory rows are compact: quantity, weight, Equipped, note and remove sit to the right of the item name, so the list is much shorter.
 1.754 build 350: The inventory log labels every entry (Added, Removed, Changed, Equipped, Unequipped, Import) with a coloured tag.
 1.755 build 351: Move button on each carried item gives some or all of it to another party member (unequips it first if needed). Both inventories log it.
+1.756 build 352: Every item in the inventory lists has an i button. It opens a panel with the item's stats, its description (the app's own text, SRD 5.1 text for gear, and weapon property rules) and links to look it up on D&D Beyond, 5e.tools or the web.
