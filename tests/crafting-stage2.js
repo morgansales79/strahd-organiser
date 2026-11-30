@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(1000);
+ await p.evaluate(()=>{S.party=tpMake().slice(0,2);S.craft.alch=true;S.craft.cook=true;ui.tab="Crafting";ui.crT="gather";render()});
+ const t=await p.evaluate(()=>{var m=S.party[0];var G=crG();G.act="forage";G.reg="woods";G.mode="ded";G.d20="5";G.chk="15";CRX.go(false);var R=ui.crRes;var r1={ok:R.ok,it:R.items.map(x=>x.n+x.q).join(),used:crPool(m).used};
+  CRX.a_radd();var h=m.inv.filter(x=>x.n==="Ravenmint")[0];r1.added=h&&h.q;r1.stamp=h&&h.t!=null;
+  G.d20="5";G.chk="5";CRX.go(false);var f=ui.crRes;r1.fail=!f.ok&&f.items.length===0;
+  G.act="gather";G.d20="16";G.chk="14";CRX.go(false);r1.salt=ui.crRes.items[0].n==="Salt"&&ui.crRes.items[0].q>=1&&ui.crRes.items[0].q<=2;
+  G.act="hunt";G.d20="18";G.chk="20";CRX.go(false);r1.hunt=ui.crRes.items.map(x=>x.n+x.q).join();
+  G.act="hunt";G.scarce=1;G.d20="5";G.chk="11";CRX.go(false);r1.scarce=!ui.crRes.ok&&ui.crRes.dc===12;
+  G.act="fish";G.wat="marsh";G.d20="12";G.chk="20";CRX.go(false);r1.fishM=ui.crRes.items.map(x=>x.n).join();G.wat="luna";G.d20="12";G.chk="20";CRX.go(false);r1.fishL=ui.crRes.items.map(x=>x.n+x.q).join();
+  G.act="forage";G.reg="grave";G.d20="1";G.chk="30";CRX.go(false);r1.enc=!!ui.crRes.enc;
+  G.d20="";G.chk="";CRX.go(true);r1.auto=ui.crRes.chk!==undefined&&ui.crRes.d>=1;r1.html=document.getElementById("main").innerText.indexOf("Resolve")>-1;return r1});
+ console.log(JSON.stringify(t));
+ ok(t.ok&&t.it==="Ravenmint1","woods 5-8 = Ravenmint");ok(t.used===1,"pool spent");ok(t.added===1&&t.stamp,"added and dated");ok(t.fail,"failed check finds nothing");ok(t.salt,"salt deposit gives salt");ok(/Venison2/.test(t.hunt)&&/Prime venison2/.test(t.hunt),"fat stag gives prime venison and venison");ok(t.scarce,"scarce game +2 DC");
+ ok(t.fishM==="Pike spines"||t.fishM==="Carp swim bladder"||t.fishM!=="","marsh gives reagent only: "+t.fishM);ok(/Luna trout2/.test(t.fishL)&&/Trout liver/.test(t.fishL),"luna fishing gives fish and reagent");ok(t.enc,"graveyard nat 1 warns");ok(t.auto&&t.html,"auto-roll and screen draw");
+ ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();

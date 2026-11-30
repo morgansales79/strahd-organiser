@@ -1,0 +1,24 @@
+// Crafting items, spoilage text and buffs reach the phone companion
+const {chromium}=require('playwright');const path=require('path');
+const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
+const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const store={};const b=await chromium.launch();
+ const dmCtx=await b.newContext({viewport:{width:1280,height:900}});await dmCtx.route(/firebasedatabase\.app/,FB(store));
+ const phCtx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await phCtx.route(/firebasedatabase\.app/,FB(store));
+ const dm=await dmCtx.newPage(),ph=await phCtx.newPage();const errs=[];[dm,ph].forEach(p=>p.on('pageerror',e=>errs.push(e.message)));
+ await dm.goto('file://'+ROOT+'/index.html');await dm.waitForTimeout(1200);
+ const nm=await dm.evaluate((code)=>{S.pu={code:code,lock:false};S.party=tpMake().slice(0,2);S.craft.alch=true;S.craft.cook=true;var a=S.party[0];invAdd(a,"Wolf meat",2);invAdd(a,"Ravenmint",1);invAdd(a,"Hunter's Jerky",3,"",{x:absH()+200,note:"Temporary hit points"});crBuff(a.id,"Well Fed: Hunter's Stew",8,"x");save();return a.name},CODE);
+ await dm.evaluate(()=>insTick());await dm.waitForTimeout(800);
+ const node=Object.values(store.parties[CODE].inv).find(n=>n.x&&n.x.n===nm);
+ const rows=Object.values(node.it);
+ ok(rows.some(r=>r.n==='Wolf meat'&&/Spoils day/.test(r.ex)&&r.cu&&r.cu.c==='Cooking ingredient'),'meat row carries spoil text and item info');
+ ok(rows.some(r=>r.n==="Hunter's Jerky"&&r.note==='Temporary hit points'),'crafted food note syncs');
+ ok(/Well Fed/.test(node.x.bf||''),'buff published');
+ await ph.goto('file://'+ROOT+'/companion.html?c='+CODE);await ph.evaluate((n)=>{localStorage.setItem('pu-name',n);localStorage.setItem('pu-sec','inv')},nm);await ph.reload();await ph.waitForTimeout(2500);
+ const txt=await ph.evaluate(()=>document.body.innerText);
+ ok(/Spoils day/.test(txt),'phone shows spoil time');ok(/Active: Well Fed/.test(txt),'phone shows active buff');ok(/Wolf meat/.test(txt),'phone lists meat');
+ await ph.locator('.ivr',{hasText:'Wolf meat'}).first().locator('[data-iv="inc"]').click();await ph.waitForTimeout(1800);
+ await dm.evaluate(()=>insTick());await dm.waitForTimeout(800);
+ const q=await dm.evaluate(()=>{var a=S.party[0],r=a.inv.filter(x=>x.n==="Wolf meat")[0];return{q:r.q,t:r.t!=null,len:a.inv.filter(x=>x.n==="Wolf meat").length}});
+ ok(q.q===3&&q.t&&q.len===1,'phone plus keeps the row, quantity and date');
+ ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();

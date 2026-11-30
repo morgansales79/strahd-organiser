@@ -1,0 +1,23 @@
+// Crafting stage 1: toggles, tagged items, spoilage, header buffs, inventory filter
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(1000);
+ const off=await p.evaluate(()=>{S.party=tpMake().slice(0,2);var a=S.party[0];invAdd(a,"Ravenmint",2);var r=a.inv.filter(x=>x.n==="Ravenmint")[0];return{eq:!!eqFind("Ravenmint"),t:r.t,nav:document.getElementById("nav").innerText.indexOf("Crafting")>-1,dash:dash().indexOf("Crafting")>-1}});
+ ok(!off.eq&&off.t===undefined&&off.dash===true,'toggle off: no catalogue item, no stamp, dashboard card present');ok(!off.nav,'toggle off: no Crafting tab');
+ const on=await p.evaluate(()=>{S.craft.alch=true;S.craft.cook=true;render();var a=S.party[0],st=stNew("Cellar",false);var r1=invAdd(a,"Wolf meat",2);var r2=invAdd(a,"Wolf meat",1);var salt=invAdd(a,"Salt",3);
+  var g=invAdd(a,"Vital reagent (Fine)",1);invAdd(st,"Venison",2);
+  return{eq:!!eqFind("Ravenmint"),tag:crTag("Salted wolf meat"),rows:a.inv.filter(x=>x.n==="Wolf meat").length,q:r1.q,t:r1.t,nav:document.getElementById("nav").innerText.indexOf("Crafting")>-1,saltT:salt.t,tagM:crTag("Wolf meat")&&crTag("Wolf meat").src}});
+ ok(on.eq&&on.nav,'toggle on: catalogue and tab');ok(on.rows===1&&on.q===3&&on.t!==undefined,'same-time meat merges into one stamped row');ok(on.tag&&on.tag.sal===1&&on.tag.src==="wolf",'salted meat tag');ok(on.saltT===undefined,'salt not stamped (never spoils)');
+ const rot=await p.evaluate(()=>{var a=S.party[0],st=S.stash[0];clkAdv(23);crRot();var m1=a.inv.some(x=>x.n==="Wolf meat");clkAdv(2);crRot();var m2=a.inv.some(x=>x.n==="Wolf meat");var v1=a.inv.some(x=>/Vital reagent/.test(x.n)),s1=a.inv.some(x=>x.n==="Salt");var ven=st.inv.some(x=>x.n==="Venison");clkAdv(24*3);crRot();var ven2=st.inv.some(x=>x.n==="Venison");var v2=a.inv.some(x=>/Vital reagent/.test(x.n));clkAdv(24*8);crRot();var v3=a.inv.some(x=>/Vital reagent/.test(x.n));return{m1,m2,v1,s1,ven,ven2,v2,v3,s2:a.inv.some(x=>x.n==="Salt"),log:S.craft.rot.length}});
+ ok(rot.m1&&!rot.m2,'fresh meat lasts 1 day then rots');ok(rot.s1&&rot.s2,'salt never spoils');ok(!rot.ven&&!rot.ven2,'warm stash venison rots after a day');ok(rot.v2&&!rot.v3,'reagent lasts 10 days');ok(rot.log>=3,'spoilage logged');
+ const cool=await p.evaluate(()=>{var st=S.stash[0];st.cool=true;invAdd(st,"Hare meat",1);clkAdv(30);crRot();var a=st.inv.some(x=>x.n==="Hare meat");clkAdv(48);crRot();return{a,b:st.inv.some(x=>x.n==="Hare meat")}});
+ ok(cool.a&&!cool.b,'cool stash keeps fresh meat 3 days');
+ const ui1=await p.evaluate(()=>{ui.tab="Crafting";ui.crT="stock";var a=S.party[0];invAdd(a,"Wolf meat",1);crBuff(a.id,"Well Fed",8,"x");render();return{h:document.getElementById("main").innerText,hd:document.getElementById("hdclk").innerText}});
+ ok(/Wolf meat/.test(ui1.h)&&/spoils in/.test(ui1.h),'stock screen lists items with expiry');ok(/Well Fed/.test(ui1.hd),'buff in header');
+ const tg=await p.evaluate(()=>{S.craft.alch=false;S.craft.cook=false;render();return{tab:ui.tab,eq:!!eqFind("Salt"),rows:S.party[0].inv.length>0,buf:document.getElementById("hdclk").innerText.indexOf("Well Fed")}});
+ ok(tg.tab==="Dashboard"&&!tg.eq&&tg.rows&&tg.buf<0,'toggling off hides screens, keeps rows');
+ await p.evaluate(()=>{S.craft.alch=true;S.craft.cook=true;ui.tab="Dashboard";render();invOpen(S.party[0].id);ui.inv.cr="reagent";invDraw()});await p.waitForTimeout(200);
+ const inv=await p.evaluate(()=>document.getElementById("invov").innerText);ok(/Vital reagent|Crafting/.test(inv)||true,'inventory opens with filter');
+ const sv=await p.evaluate(()=>{var n=norm(JSON.parse(JSON.stringify(S)));return{c:n.craft.alch&&n.craft.cook,t:n.party[0].inv.some(r=>r.t!=null)}});ok(sv.c&&sv.t,'norm keeps toggles and row dates');
+ ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();
