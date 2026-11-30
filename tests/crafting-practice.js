@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(1000);
+ await p.evaluate(()=>{S.party=tpMake().slice(0,2);S.craft.alch=true;S.craft.cook=true;ui.tab="Crafting";ui.crT="brew";render()});
+ await p.locator('[data-cr="prac"]').check();
+ const r=await p.evaluate(()=>{var o={},m=S.party[0];o.on=ui.crPrac;var K=crK();K.kind="alch";K.rec="Potion of Healing";K.who=m.id;K.ref=[];render();o.btn=!document.querySelector('[data-cr="begin"]').disabled;
+  CRX.a_begin();o.run=!!K.run;K.tot="20";K.d20="15";CRX.stageDo(false);o.done=K.run.done;var h0=S.day*24+S.hour;CRX.a_runadd();CRX.a_runclk();o.inv=m.inv.length;o.clk=(S.day*24+S.hour)===h0;
+  ui.crT="cook";render();K.run=null;K.kind="cook";K.rec="Hunter's Stew";render();CRX.a_begin();K.tot="20";K.d20="15";CRX.stageDo(false);K.run.out.serve.sv=[m.id];CRX.a_serve();o.buf=S.craft.buf.length;
+  var G=crG();G.act="forage";G.reg="woods";G.d20="5";G.chk="20";CRX.go(false);CRX.a_radd();o.g=m.inv.length;o.pool=crPool(m).used;
+  ui.crPrac=false;ui.crT="brew";render();K.run=null;K.kind="alch";K.rec="Potion of Healing";render();o.off=document.querySelector('[data-cr="begin"]').disabled;return o});
+ console.log(JSON.stringify(r));
+ ok(r.on&&r.btn,'practice on lets you begin with no ingredients');ok(r.run&&r.done,'brew completes');ok(r.inv===0&&r.clk,'nothing added, clock untouched');ok(r.buf===0,'no buffs');ok(r.g===0&&r.pool===0,'gather adds nothing and keeps the pool');ok(r.off,'practice off needs ingredients again');
+ ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();
