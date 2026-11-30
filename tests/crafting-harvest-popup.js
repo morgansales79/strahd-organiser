@@ -3,9 +3,9 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1100,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(800);
  const r=await p.evaluate(()=>{S.party=tpMake().slice(0,2);var e={id:uid(),name:"Wolf",statblock:"Medium beast, unaligned\nAC 13 | HP 11\nINT 3 (-4) WIS 12 (+1)\nChallenge 1/4 (50 XP)"};S.enemies.push(e);var c={id:uid(),kind:"mon",ref:e.id,name:"Wolf",hp:"0",max:"11",init:"",dex:"",ac:""};S.combatants.push(c);
-  var o={};clReview(true);o.offBtn=/Harvest/.test(document.getElementById('clov').innerText);
-  S.craft.cook=true;clReview(true);crSweep();clReview(true);o.onBtn=/Harvest/.test(document.getElementById('clov').innerText);
+  var o={};clReview(true);o.offBtn=/Harvest/.test(document.getElementById('clov').innerText);o.offBut=/Butcher/.test(document.getElementById('clov').innerText);
+  S.craft.alch=true;clReview(true);crSweep();clReview(true);o.onBtn=/Harvest/.test(document.getElementById('clov').innerText);o.butOn=/Butcher/.test(document.getElementById('clov').innerText);
   document.querySelector('[data-cr="hvov"]').click();var el=document.getElementById('crhvov');o.ov=el.style.display==='flex'&&/Wolf/.test(el.innerText);
   CRX.hvDo(c.id,true);o.res=/harvested/.test(document.getElementById('crhvov').innerText);document.querySelector('[data-cr="hvclose"]').click();o.closed=el.style.display==='none';return o});
- ok(!r.offBtn,'no Harvest button when crafting is off');ok(r.onBtn,'Harvest button in end-of-combat popup');ok(r.ov,'overlay opens over the popup');ok(r.res&&r.closed,'resolve and close');
+ ok(!r.offBtn&&r.offBut,'Butcher stays when crafting is off');ok(!r.butOn,'Butcher replaced when crafting is on');ok(r.onBtn,'Harvest button in end-of-combat popup');ok(r.ov,'overlay opens over the popup');ok(r.res&&r.closed,'resolve and close');
  ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();
