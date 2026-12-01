@@ -772,13 +772,13 @@ var SBX={on:false};
 var S=load(),ui={tab:"Dashboard",q:"",bk:"",pv:null,msg:"",del:null,rs:null,edit:false,rearr:false,hideDone:false,stat:false,hideDead:false,hideUnmet:false,atk:false,atkAc:"",atkMode:"n",atkLog:{},openUn:{},calc:{open:false,target:"",expr:"",mode:"1"}},timer=null;
 try{var up=JSON.parse(localStorage.getItem("cos-ui")||"{}");if(up.tab&&(TABS.indexOf(up.tab)>-1||up.tab==="Minor"))ui.tab=up.tab;ui.hideDone=!!up.hideDone;ui.stat=!!up.stat;ui.hideDead=!!up.hideDead;ui.atk=!!up.atk;ui.atkAc=up.atkAc||"";ui.ltSurv=(up.ltSurv&&typeof up.ltSurv==="object")?up.ltSurv:{};ui.atkMode=up.atkMode||"n";ui.hideUnmet=!!up.hideUnmet;ui.wsAll=!!up.wsAll}catch(e){}
 function saveUi(){try{localStorage.setItem("cos-ui",JSON.stringify({tab:ui.tab,hideDone:ui.hideDone,stat:ui.stat,hideDead:ui.hideDead,hideUnmet:ui.hideUnmet,atk:ui.atk,atkAc:ui.atkAc,atkMode:ui.atkMode,wsAll:ui.wsAll,ltSurv:ui.ltSurv}))}catch(e){}}
-function save(){if(SBX.on)return;gsetDirty(true);var sb=document.getElementById("syncbtn");if(sb)sb.textContent="Sync \u2022";var sd=document.getElementById("syncdot");if(sd)sd.hidden=false;clearTimeout(timer);timer=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+function save(){if(SBX.on||TSM.on)return;gsetDirty(true);var sb=document.getElementById("syncbtn");if(sb)sb.textContent="Sync \u2022";var sd=document.getElementById("syncdot");if(sd)sd.hidden=false;clearTimeout(timer);timer=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
 function abc(l){return l.slice().sort(function(a,b){return String(a).localeCompare(String(b))})}
 function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).localeCompare(String(f(b)))})}
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=366;var APPLABEL="1.804";
+var APPV=367;var APPLABEL="1.805";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -3506,7 +3506,7 @@ SBX.log=[];SBX.auto=true;SBX.autoEn=true;SBX.min=true;SBX.gap=10;SBX.dist=30;SBX
 function sbLog(t){SBX.log.push("R"+(S.round||1)+" · "+t);if(SBX.log.length>300)SBX.log.shift();try{sbBarDraw()}catch(e){}}
 function sbHideOv(){["tgpop","castov","hitov","clov","mdov","atkpop","startpop"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none"});ui.tg=null;ui.cs=null;ui.ht=null;ui.md=null;ui.initq=null;ui.turnAtk=null;ui.cl=null}
 function sbFull(m){var mx=parseInt(m.maxHp,10);if(!isNaN(mx))m.curHp=String(mx);m.su={};m.arcUsed=false;m.hdUsed=0;m.wsUsed=0;m.wsOn=false;m.wsCur="";if(m.petHp)m.petCur=m.petHp}
-function sbEnter(){if(SBX.on)return;try{clearTimeout(timer);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function sbEnter(){if(SBX.on)return;try{clearTimeout(timer);if(!TSM.on)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  var cp=JSON.parse(JSON.stringify(S));SBX.real=S;S=cp;SBX.on=true;SBX.keep=null;SBX.log=[];SBX.logf="";SBX.over="";SBX.played="";SBX.sel="";
  S.combatants=[];S.round=1;S.turnId="";S.clog=[];S.cpend=[];S.fx=[];S.btlog=[];S.party.forEach(sbFull);sbHideOv();try{spInit()}catch(e){}}
 /* floating live feed: always visible at the bottom of the screen while the sandbox is open */
@@ -3729,11 +3729,11 @@ var _clkAdvT=clkAdv;
 clkAdv=function(h,src){var t0=ctMin();_clkAdvT.apply(this,arguments);var t1=ctMin();if(t1>t0)ctLog(t0,t1,src||"Manual")};
 ["pointerdown","keydown","touchstart","wheel","input","scroll","mousedown"].forEach(function(ev){document.addEventListener(ev,function(){CT.idle=Date.now()},{passive:true,capture:true})});
 function ctCombat(){return!!S.turnId&&S.combatants.some(function(c){return c.id===S.turnId})}
-function ctState(){var c=ctCfg();if(!c.on)return"Off";if(CT.hold)return"Paused: you stopped the clock";if(SBX.on)return"Paused: combat sandbox";if(ctCombat())return"Paused: combat";if(typeof TA!=="undefined"&&TA)return"Paused: travelling";if(document.hidden)return"Paused: app in the background";if(Date.now()-CT.idle>300000)return"Paused: no input for 5 minutes";return"Running"}
+function ctState(){var c=ctCfg();if(!c.on)return"Off";if(CT.hold)return"Paused: you stopped the clock";if(TSM.on)return"Paused: testing mode";if(SBX.on)return"Paused: combat sandbox";if(ctCombat())return"Paused: combat";if(typeof TA!=="undefined"&&TA)return"Paused: travelling";if(document.hidden)return"Paused: app in the background";if(Date.now()-CT.idle>300000)return"Paused: no input for 5 minutes";return"Running"}
 function ctStatus(){var c=ctCfg(),st=ctState();return st==="Running"?"Clock running at "+c.x+"× real time.":st==="Off"?"Real-time clock is off (turn it on in Options).":st==="Paused: combat"?st+" (6 seconds pass each round).":st+"."}
 function ctFlush(src){var a=CT.acc[src]||0,m=Math.floor(a/60);if(m>0){CT.acc[src]=a-m*60;clkAdv(m/60,src);save();try{hdClk()}catch(e){}ctRefresh()}}
 function ctRefresh(){var b=document.querySelector(".clkbig");if(b)b.innerHTML='<b>Day '+S.day+'</b> <span>'+tvClock(S.hour||0)+'</span> <span class="mute">'+(clkNight()?"night":"day")+'</span>';var i=document.querySelector('[data-ck="set"]');if(i&&document.activeElement!==i)i.value=tvClock(S.hour||0);if(ui.tl&&document.getElementById("tlogov")&&document.getElementById("tlogov").style.display==="flex")ctLogDraw(true)}
-function ctTick(){var now=Date.now(),dt=Math.min(5,Math.max(0,(now-CT.last)/1000));CT.last=now;if(SBX.on){var el0=document.getElementById("ctst");if(el0)el0.textContent="Paused: combat sandbox";return}var c=ctCfg();try{ctSnapTick(dt)}catch(e0){}
+function ctTick(){var now=Date.now(),dt=Math.min(5,Math.max(0,(now-CT.last)/1000));CT.last=now;if(SBX.on||TSM.on){var el0=document.getElementById("ctst");if(el0)el0.textContent=TSM.on?"Paused: testing mode":"Paused: combat sandbox";return}var c=ctCfg();try{ctSnapTick(dt)}catch(e0){}
  if(c.on&&ctCombat()&&!CT.hold){if(CT.cr===null){CT.cr=S.round;CT.acc.Combat=(CT.acc.Combat||0)+6}else if(S.round>CT.cr){CT.acc.Combat=(CT.acc.Combat||0)+6*(S.round-CT.cr);CT.cr=S.round}else CT.cr=S.round;ctFlush("Combat")}else CT.cr=null;
  var st=ctState();CT.why=st;if(st==="Running"){CT.acc["Real time"]=(CT.acc["Real time"]||0)+dt*c.x;ctFlush("Real time")}
  var el=document.getElementById("ctst");if(el)el.textContent=ctStatus()}
@@ -5258,7 +5258,7 @@ function drvPush(fileId,rev){
 function drvAdopt(p,rev,fileId){
  S=norm(p.data);spInit();clearTimeout(timer);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  gset({lastRev:rev,fileId:fileId,lastAt:new Date().toISOString()});gsetDirty(false);render()}
-function syncDevice(){if(SBX.on)return Promise.resolve();
+function syncDevice(){if(SBX.on||TSM.on)return Promise.resolve();
  var c=gcfg();
  return gapi("GET","https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q="+encodeURIComponent("name='"+GDF+"' and trashed=false")+"&fields="+encodeURIComponent("files(id,modifiedTime)")).then(function(r){
   var f=r&&r.files&&r.files[0];
@@ -5397,7 +5397,7 @@ function syncDoc(res){
   function next(){if(i>=jobs.length)return Promise.resolve();var j=jobs[i++];return one(j).then(next)}
   return next()}).then(function(){if(changed)save();return{st:st,conf:conf,heads:heads}})}
 function gRun(auto,quick){
- if(SBX.on){if(!auto){try{clTurnToast("Sync is paused while the combat sandbox is open. Leave the sandbox first.")}catch(e){}}return}
+ if(SBX.on||TSM.on){if(!auto){try{clTurnToast(TSM.on?"Sync is paused while testing mode is on. Exit testing mode first.":"Sync is paused while the combat sandbox is open. Leave the sandbox first.")}catch(e){}}return}
  if(GC.busy)return;
  GC.busy=true;GC.silent=!!auto;GC.quick=!!quick;GC.log=[];GC.err="";GC.conf=null;GC.autoErr="";gsDraw();
  var tmo=null,sbx=document.getElementById("syncbtn");if(auto||quick){if(sbx)sbx.textContent="Syncing...";}
@@ -7556,7 +7556,7 @@ function spsInfo(m){var o={n:String(m.name||"").trim()},c=pcSpC(m);if(!c){o.cls=
  if(kn.length)o.kn=kn;if(bc.length)o.bc=bc;if(ap.length)o.ap=ap;if(cs.length)o.cs=cs;o.lock=S.pu&&S.pu.lock?1:0;return o}
 function spsList(l){var a=Array.isArray(l)?l:(l&&typeof l==="object"?Object.keys(l).sort(function(x,y){return x-y}).map(function(k){return l[k]}):[]);return a.filter(function(x){return typeof x==="string"&&x})}
 function spsErr(e){return e&&e.message==="denied"?"The database refused access to the spell data. In Firebase open Realtime Database, then Rules, and make sure they allow reading and writing everything under parties/(your code), not only log and roster.":"Can't reach the database right now."}
-function spsTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||SPS.busy||navigator.onLine===false)return Promise.resolve();
+function spsTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM.on||SPS.busy||navigator.onLine===false)return Promise.resolve();
  SPS.busy=true;var st=spsSt(),got=[];
  return puGet(code,"spells").then(function(all){all=all&&typeof all==="object"?all:{};
   S.party.forEach(function(m){var c=pcSpC(m);if(!c||!c.prep||!String(m.name||"").trim())return;
@@ -7587,8 +7587,8 @@ function spsCard(){var code=S.pu&&S.pu.code;if(!code)return"";var st=spsSt(),row
   '<label class="chk"><input type="checkbox" class="yn" data-sps="lock"'+(S.pu.lock?"":" checked")+'><span>Players can change prepared spells</span></label><div class="mute">Switch this off to hold their choices. The next long rest switches it back on.</div>'+
   (rows||'<div class="mute">Add characters on the Party tab first.</div>')+'<div class="mute" id="spsst">'+esc(spsStatus())+'</div></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sps]");if(!b||b.dataset.sps!=="lock")return;S.pu=S.pu||{};S.pu.lock=!b.checked;save();SPS.ok=0;spsTick();render()});
-setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-SPS.at>=(fast?4000:15000)){SPS.at=Date.now();spsTick()}},2000);
-var _restLongSps=restLong;restLong=function(){var r=_restLongSps.apply(this,arguments);try{if(S.pu&&S.pu.lock&&!SBX.on){S.pu.lock=false;save();SPS.ok=0;spsTick();clTurnToast("Players can change prepared spells again")}}catch(e){}return r};
+setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on||TSM.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-SPS.at>=(fast?4000:15000)){SPS.at=Date.now();spsTick()}},2000);
+var _restLongSps=restLong;restLong=function(){var r=_restLongSps.apply(this,arguments);try{if(S.pu&&S.pu.lock&&!SBX.on&&!TSM.on){S.pu.lock=false;save();SPS.ok=0;spsTick();clTurnToast("Players can change prepared spells again")}}catch(e){}return r};
 /*SPS-END*/
 /*INS-START*/
 /* Player inventories: the organiser shares every character's inventory with the phone app and merges back what players change there.
@@ -7602,7 +7602,7 @@ function insRec(r){var o={n:r.n,q:parseInt(r.q,10)||1,t:Date.now(),w:"DM"};if(r.
 function insX(m,s,now){if(m.stash)return{n:String(m.name||"").trim(),cap:0,st:1,cool:m.cool?1:0,eq:{},kd:{}};var fl={},eq={},kd={};Object.keys(s.fl||{}).forEach(function(id){if(now-s.fl[id].t<12e4)fl[id]=s.fl[id];else delete s.fl[id]});
  invOf(m).forEach(function(r){var n=invEqCount(m,r.n);if(n)eq[r.id]=n;var k=invKind(eqFind(r.n));if(k)kd[r.id]=k});
  var x={n:String(m.name||"").trim(),cap:invCap(m),eq:eq,kd:kd};if(Object.keys(fl).length)x.fl=fl;return x}
-function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||INS.busy||navigator.onLine===false)return Promise.resolve();
+function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM.on||INS.busy||navigator.onLine===false)return Promise.resolve();
  INS.busy=true;var st=insSt(),changed=[],notes=[];
  return puGet(code,"inv").then(function(all){all=all&&typeof all==="object"?all:{};var jobs=[],err=null;
   var qq=all._q&&typeof all._q==="object"?all._q:{},qp={};
@@ -7640,7 +7640,7 @@ function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||INS
    if(err)throw err;INS.err="";INS.ok=Date.now()})
  }).then(null,function(e){INS.err=spsErr(e)}).then(function(){INS.busy=false})}
 function insCustom(r){S.items=arr(S.items);var cu=r.cu||{};if(S.items.some(function(i){return i.n.toLowerCase()===String(r.n).toLowerCase()}))return;S.items.push({id:uid(),n:String(r.n),c:cu.c||"Custom",cost:cu.cost||"",wt:cu.wt||"",dmg:cu.dmg||"",dt:cu.dt||"",ac:cu.ac||"",pr:cu.pr||""})}
-setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-INS.at>=(fast?4000:15000)){INS.at=Date.now();insTick()}},2000);
+setInterval(function(){var c=S.pu&&S.pu.code;if(!c||document.hidden||SBX.on||TSM.on)return;var fast=ui.tab==="Party"||ui.tab==="Spells";if(Date.now()-INS.at>=(fast?4000:15000)){INS.at=Date.now();insTick()}},2000);
 /*INS-END*/
 /*SUP-START*/
 /* Rations, water and raw meat are carried in the characters' inventories. The survival screen reads and writes them there:
@@ -9069,6 +9069,30 @@ try{var gb=gcfg();if(gb.autoStart&&gb.fileId&&navigator.onLine!==false)setTimeou
 /*INJ-LATE*/
 _pmhInj=pcMaxHp;pcMaxHp=function(m){var v=_pmhInj(m);if(v===null||v===undefined)return v;var l=injLoss(m);return l?Math.max(1,v-l):v};
 _pspInj=pcSpeed;pcSpeed=function(m){var v=_pspInj(m);if(v===null||v===undefined)return v;var ij=(m&&m.inj)||[];if(ij.some(function(x){return x.k==="leg"}))v=Math.floor(v/2);if(ij.some(function(x){return x.k==="limp"}))v=Math.max(0,v-5);return v};
+/*TEST-START*/
+/* Testing mode: the whole app runs on a copy of the game. Nothing is saved to the real game, synced to Google or sent to the phones. */
+function tmStore(){clearTimeout(TSM.t);TSM.t=setTimeout(function(){try{var T=SBX.on&&SBX.real?SBX.real:S;localStorage.setItem("cos-test-S",JSON.stringify(T))}catch(e){}},400)}
+var _saveTm=save;save=function(){if(TSM.on){try{crSweep()}catch(e){}tmStore();return}return _saveTm.apply(this,arguments)};
+function tmReset(){ui.crK=null;ui.crG=null;ui.crH=null;ui.crS=null;ui.crP=null;ui.crRes=null;ui.crU=null;ui.crHvOv=null;ui.cn=[]}
+function tmEnter(){if(TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;try{clearTimeout(timer);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ TSM.real=S;S=JSON.parse(JSON.stringify(S));TSM.on=true;try{localStorage.setItem("cos-test-S",JSON.stringify(S));localStorage.setItem("cos-test-on","1")}catch(e){}
+ tmReset();try{spInit()}catch(e){}render()}
+function tmLeave(){if(!TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;clearTimeout(TSM.t);S=TSM.real;TSM.real=null;TSM.on=false;TSM.arm=0;
+ try{localStorage.removeItem("cos-test-S");localStorage.removeItem("cos-test-on")}catch(e){}tmReset();try{spInit()}catch(e){}render()}
+function tmRestart(){if(!TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;S=JSON.parse(JSON.stringify(TSM.real));try{localStorage.setItem("cos-test-S",JSON.stringify(S))}catch(e){}tmReset();try{spInit()}catch(e){}render()}
+function tmResume(){try{if(localStorage.getItem("cos-test-on")!=="1")return;var r=localStorage.getItem("cos-test-S");if(!r){localStorage.removeItem("cos-test-on");return}
+ var T=norm(JSON.parse(r));TSM.real=S;S=T;TSM.on=true;try{spInit()}catch(e){}}catch(e){TSM.on=false}}
+function tmCard(){var on=TSM.on;return'<div class="card"'+(on?' style="border-color:#e0a040"':'')+'><h3>Testing mode'+(on?' <span style="color:#e0a040">· ON</span>':'')+'</h3><div class="mute">'+(on?'Everything you do now happens on a copy of your game: combat, rests, cooking, loot, the clock and shopping. None of it is saved to the real game, synced to Google or sent to the phones, and the live clock is paused. Exit to go back to the real game exactly as you left it.':'Try anything without touching the active game. The whole app switches to a copy of your game. Nothing done in testing mode is saved to the real game, synced to Google or sent to the phones. Exit to discard the copy.')+'</div><div class="sprow2" style="margin-top:8px;flex-wrap:wrap">'+(on?'<button class="pri" data-tm="exit">Exit and discard test changes</button><button data-tm="restart">Restart from the real game</button>':'<button class="pri" data-tm="enter">Start testing mode</button>')+'</div></div>'}
+var _dashTm=dash;dash=function(){var h=_dashTm.apply(this,arguments),i=h.indexOf('<div class="card"><h3>Rests</h3>');return i>-1?h.slice(0,i)+tmCard()+h.slice(i):h+tmCard()};
+function tmBar(){var el=document.getElementById("tmbar"),ln=document.getElementById("tmline");if(!TSM.on){if(el)el.remove();if(ln)ln.remove();return}
+ if(!ln){ln=document.createElement("div");ln.id="tmline";ln.style.cssText="position:fixed;left:0;right:0;top:0;height:4px;background:#e0a040;z-index:99999;pointer-events:none";document.body.appendChild(ln)}
+ if(!el){el=document.createElement("div");el.id="tmbar";el.style.cssText="position:fixed;top:8px;right:8px;z-index:99999;background:#e0a040;color:#000;border-radius:16px;padding:4px 6px 4px 12px;font:600 13px system-ui,sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)";document.body.appendChild(el)}
+ el.innerHTML='<span>TEST MODE</span><button data-tm="exit" style="padding:3px 10px;min-height:0;border-radius:12px;border:0;background:#fff;color:#000;font-weight:600;cursor:pointer">'+(TSM.arm?"Discard and exit?":"Exit")+'</button>'}
+var _renderTm=render;render=function(){var r=_renderTm.apply(this,arguments);try{tmBar()}catch(e){}return r};
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-tm]");if(!b)return;var k=b.dataset.tm;
+ if(k==="enter")tmEnter();else if(k==="restart")tmRestart();else if(k==="exit"){if(b.closest("#tmbar")&&!TSM.arm){TSM.arm=1;tmBar();setTimeout(function(){TSM.arm=0;try{tmBar()}catch(x){}},4000)}else tmLeave()}});
+tmResume();if(TSM.on){try{render()}catch(e){}}
+/*TEST-END*/
 </script>
 <script>
 if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
