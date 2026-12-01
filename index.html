@@ -778,7 +778,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=367;var APPLABEL="1.805";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=368;var APPLABEL="1.806";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -9084,13 +9084,16 @@ function tmResume(){try{if(localStorage.getItem("cos-test-on")!=="1")return;var 
  var T=norm(JSON.parse(r));TSM.real=S;S=T;TSM.on=true;try{spInit()}catch(e){}}catch(e){TSM.on=false}}
 function tmCard(){var on=TSM.on;return'<div class="card"'+(on?' style="border-color:#e0a040"':'')+'><h3>Testing mode'+(on?' <span style="color:#e0a040">· ON</span>':'')+'</h3><div class="mute">'+(on?'Everything you do now happens on a copy of your game: combat, rests, cooking, loot, the clock and shopping. None of it is saved to the real game, synced to Google or sent to the phones, and the live clock is paused. Exit to go back to the real game exactly as you left it.':'Try anything without touching the active game. The whole app switches to a copy of your game. Nothing done in testing mode is saved to the real game, synced to Google or sent to the phones. Exit to discard the copy.')+'</div><div class="sprow2" style="margin-top:8px;flex-wrap:wrap">'+(on?'<button class="pri" data-tm="exit">Exit and discard test changes</button><button data-tm="restart">Restart from the real game</button>':'<button class="pri" data-tm="enter">Start testing mode</button>')+'</div></div>'}
 var _dashTm=dash;dash=function(){var h=_dashTm.apply(this,arguments),i=h.indexOf('<div class="card"><h3>Rests</h3>');return i>-1?h.slice(0,i)+tmCard()+h.slice(i):h+tmCard()};
-function tmBar(){var el=document.getElementById("tmbar"),ln=document.getElementById("tmline");if(!TSM.on){if(el)el.remove();if(ln)ln.remove();return}
+function tmBar(){var ln=document.getElementById("tmline"),hd=document.getElementById("tmhd"),old=document.getElementById("tmbar");if(old)old.remove();
+ if(!TSM.on){if(ln)ln.remove();if(hd)hd.remove();return}
  if(!ln){ln=document.createElement("div");ln.id="tmline";ln.style.cssText="position:fixed;left:0;right:0;top:0;height:4px;background:#e0a040;z-index:99999;pointer-events:none";document.body.appendChild(ln)}
- if(!el){el=document.createElement("div");el.id="tmbar";el.style.cssText="position:fixed;top:8px;right:8px;z-index:99999;background:#e0a040;color:#000;border-radius:16px;padding:4px 6px 4px 12px;font:600 13px system-ui,sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)";document.body.appendChild(el)}
- el.innerHTML='<span>TEST MODE</span><button data-tm="exit" style="padding:3px 10px;min-height:0;border-radius:12px;border:0;background:#fff;color:#000;font-weight:600;cursor:pointer">'+(TSM.arm?"Discard and exit?":"Exit")+'</button>'}
+ if(!hd){var h1=document.querySelector("header .hdl");if(!h1)return;hd=document.createElement("span");hd.id="tmhd";hd.style.cssText="display:inline-flex;align-items:center;gap:8px;background:#e0a040;color:#000;border-radius:14px;padding:3px 4px 3px 10px;font:700 13px system-ui,sans-serif;margin-left:8px;white-space:nowrap";h1.appendChild(hd)}
+ hd.innerHTML='<span>&#9888; TEST MODE: nothing is saved</span><button data-tm="exit" style="padding:2px 10px;min-height:0;border-radius:10px;border:0;background:#fff;color:#000;font-weight:700;cursor:pointer">'+(TSM.arm?"Discard and exit?":"Exit")+'</button>';
+ document.querySelectorAll('[data-a="backup"]').forEach(function(b){b.disabled=true;b.title="Backups are turned off in testing mode";b.textContent="Create backup (off in testing mode)"})}
 var _renderTm=render;render=function(){var r=_renderTm.apply(this,arguments);try{tmBar()}catch(e){}return r};
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-tm]");if(!b)return;var k=b.dataset.tm;
- if(k==="enter")tmEnter();else if(k==="restart")tmRestart();else if(k==="exit"){if(b.closest("#tmbar")&&!TSM.arm){TSM.arm=1;tmBar();setTimeout(function(){TSM.arm=0;try{tmBar()}catch(x){}},4000)}else tmLeave()}});
+ if(k==="enter")tmEnter();else if(k==="restart")tmRestart();else if(k==="exit"){if(b.closest("#tmhd")&&!TSM.arm){TSM.arm=1;tmBar();setTimeout(function(){TSM.arm=0;try{tmBar()}catch(x){}},4000)}else tmLeave()}});
+document.addEventListener("click",function(e){if(TSM.on&&e.target.closest&&e.target.closest('[data-a="backup"]')){e.stopImmediatePropagation();e.preventDefault();try{clTurnToast("Backups are turned off in testing mode.")}catch(x){}}},true);
 tmResume();if(TSM.on){try{render()}catch(e){}}
 /*TEST-END*/
 </script>
