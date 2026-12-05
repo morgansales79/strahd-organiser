@@ -175,17 +175,17 @@ function spMake(cfg){
  function slotsHtml(i){var sl=spArr(i.sl),su=spArr(i.su),h="",pa=spArr(i.pa);
   sl.forEach(function(n,k){n=+n||0;if(!n)return;var u=Math.min(n,+su[k]||0),d="",j;for(j=0;j<n;j++)d+='<span class="spdot'+(j<n-u?" on":"")+'"></span>';h+='<div class="spslot"><span>Level '+(k+1)+'</span><span>'+d+'</span><span class="pumute">'+(n-u)+' of '+n+'</span></div>'});
   if(pa.length&&+pa[0]){var n2=+pa[0],u2=Math.min(n2,+pa[2]||0),d2="",j2;for(j2=0;j2<n2;j2++)d2+='<span class="spdot'+(j2<n2-u2?" on":"")+'"></span>';h+='<div class="spslot"><span>Pact (lvl '+pa[1]+')</span><span>'+d2+'</span><span class="pumute">'+(n2-u2)+' of '+n2+'</span></div>'}
-  return h?'<div class="spslots">'+h+'</div><div class="pumute">Spell slots left. Your DM updates these in the organiser.</div>':""}
+  return h?'<div class="spslots">'+h+'</div><div class="pumute">Spell slots left. Your DM updates these in the dashboard.</div>':""}
  function mine(){var i=info(),nm=cfg.who();
   if(!Z.all&&!Z.err)return'<div class="spcard"><div class="pumute">Loading your spell sheet…</div></div>';
   if(Z.err&&!Z.all)return'<div class="spcard"><div class="pubad">'+puEsc(Z.err)+'</div><div class="pumute">You can still read every spell under “All spells”.</div></div>';
-  if(!i)return'<div class="spcard"><h3>'+puEsc(nm)+'</h3><div class="pumute">Your DM’s organiser has not shared a spell sheet for “'+puEsc(nm)+'” yet. It appears here once the organiser app has been opened with this character in the party. You can still read every spell under “All spells”.</div></div>';
-  if(!i.cls)return'<div class="spcard"><h3>'+puEsc(nm)+'</h3><div class="pumute">This character does not cast spells, as far as the organiser knows. If that changes (a level, a feat, a magic item), your DM can set it up. You can still read every spell under “All spells”.</div></div>';
+  if(!i)return'<div class="spcard"><h3>'+puEsc(nm)+'</h3><div class="pumute">Your DM’s dashboard has not shared a spell sheet for “'+puEsc(nm)+'” yet. It appears here once the dashboard app has been opened with this character in the party. You can still read every spell under “All spells”.</div></div>';
+  if(!i.cls)return'<div class="spcard"><h3>'+puEsc(nm)+'</h3><div class="pumute">This character does not cast spells, as far as the dashboard knows. If that changes (a level, a feat, a magic item), your DM can set it up. You can still read every spell under “All spells”.</div></div>';
   var pr=curList(),max=+i.pm||0,locked=!!+i.lock,h='';
   h+='<div class="spcard"><h3>'+puEsc(nm)+'<span>'+puEsc(i.cls)+' '+(i.lv||"")+'</span></h3><div class="spstat"><div><b>'+puEsc(i.dc)+'</b><span>Spell save DC</span></div><div><b>'+(+i.at>=0?"+":"−")+Math.abs(+i.at||0)+'</b><span>Spell attack</span></div><div><b>'+puEsc(i.ab||"")+'</b><span>Casting stat</span></div></div>'+slotsHtml(i)+'</div>';
   if(+i.prep){var can=Z.node&&Z.node.pr!==undefined&&!locked;
    h+='<div class="spcard"><h3>Prepared spells<span>'+pr.length+(max?' / '+max:'')+' prepared</span></h3>'+(Z.pend?'<div class="pumute">Sending your change…</div>':'')+listHtml(pr)+'<div class="purow"><button class="pub" data-sp="pick"'+(can?'':' disabled')+'>Change prepared spells</button></div>'+
-    (locked?'<div class="spnote spwarn">Your DM has locked prepared spells for now. They unlock after your next long rest.</div>':(Z.node&&Z.node.pr===undefined?'<div class="spnote">Waiting for your DM’s organiser to share your prepared list. Open the organiser app once, then this button turns on.</div>':'<div class="pumute">'+(+i.book?'You prepare from your spellbook. ':'You can prepare any '+puEsc(i.list)+' spell up to level '+(+i.mx||1)+'. ')+'Your DM sees your choices straight away.</div>'))+'</div>'}
+    (locked?'<div class="spnote spwarn">Your DM has locked prepared spells for now. They unlock after your next long rest.</div>':(Z.node&&Z.node.pr===undefined?'<div class="spnote">Waiting for your DM’s dashboard to share your prepared list. Open the dashboard app once, then this button turns on.</div>':'<div class="pumute">'+(+i.book?'You prepare from your spellbook. ':'You can prepare any '+puEsc(i.list)+' spell up to level '+(+i.mx||1)+'. ')+'Your DM sees your choices straight away.</div>'))+'</div>'}
   var ap=spArr(i.ap).filter(function(k){return find(k)}),bc=spArr(i.bc).filter(function(k){return find(k)}),kn=spArr(i.kn).filter(function(k){return find(k)}),cn=kn.filter(function(k){return find(k).l===0}).concat(bc),lv=kn.filter(function(k){return find(k).l>0});
   if(ap.length)h+='<div class="spcard"><h3>Always prepared<span>'+ap.length+'</span></h3>'+listHtml(ap)+'<div class="pumute">Domain, oath, circle and similar spells. They do not count against your limit.</div></div>';
   if(cn.length||+i.cm)h+='<div class="spcard"><h3>Cantrips<span>'+cn.length+(+i.cm?' / '+(+i.cm):'')+'</span></h3>'+listHtml(cn)+'</div>';
@@ -228,7 +228,7 @@ function spMake(cfg){
   var list=pickSource().filter(function(x){var sp=x[1];return(!P.lv||sp.l===+P.lv)&&(!P.sch||sp.s===P.sch)&&(!q||sp.n.toLowerCase().indexOf(q)>-1)});
   list.sort(function(a,b){return a[1].l-b[1].l||a[1].n.localeCompare(b[1].n)});
   var h="",lastL=-1;
-  if(!list.length)h='<div class="pumute" style="padding:14px 0">'+(+i.book&&!spArr(i.kn).length?"Your spellbook is empty. Your DM adds spells to it in the organiser.":"No spells match.")+'</div>';
+  if(!list.length)h='<div class="pumute" style="padding:14px 0">'+(+i.book&&!spArr(i.kn).length?"Your spellbook is empty. Your DM adds spells to it in the dashboard.":"No spells match.")+'</div>';
   list.forEach(function(x){var k=x[0],sp=x[1],on=pr.indexOf(k)>-1,o=!!Z.open[k];if(sp.l!==lastL){lastL=sp.l;h+='<div class="spgh">Level '+sp.l+'</div>'}
    h+='<div class="spr"><div class="sptile"><button class="tk'+(on?" on":"")+(!on&&full?" dis":"")+'" data-sp="tick" data-k="'+puEsc(k)+'" aria-pressed="'+on+'" aria-label="'+(on?"Unprepare ":"Prepare ")+puEsc(sp.n)+'">'+(on?"✓":"")+'</button><button class="sph" data-sp="tg" data-k="'+puEsc(k)+'" aria-expanded="'+o+'"><span><b>'+puEsc(sp.n)+'</b><span class="pumute">'+puEsc(sp.s||"")+puEsc(tags(sp))+'</span></span><span class="spar">'+(o?"▲":"▼")+'</span></button></div>'+(o?'<div class="spb">'+body(sp)+'</div>':'')+'</div>'});
   var b=document.getElementById("pkb");if(b){var st=b.scrollTop;b.innerHTML=h;b.scrollTop=st}}
@@ -333,7 +333,7 @@ function ivMake(cfg){
  function draw(){var el=cfg.el();if(!el)return;
   if(!Z.all&&!Z.err){el.innerHTML='<div class="spcard"><div class="pumute">Loading inventories…</div></div>';return}
   if(Z.err&&!Z.all){el.innerHTML='<div class="spcard"><div class="pubad">'+esc(Z.err)+'</div></div>';return}
-  if(!chars().length){el.innerHTML='<div class="spcard"><h3>Inventory</h3><div class="pumute">Your DM’s organiser has not shared any inventories yet. They appear here once the organiser app has been opened with this party.</div></div><div class="pumute" id="ivst" style="text-align:center">'+esc(stTxt())+'</div>';return}
+  if(!chars().length){el.innerHTML='<div class="spcard"><h3>Inventory</h3><div class="pumute">Your DM’s dashboard has not shared any inventories yet. They appear here once the dashboard app has been opened with this party.</div></div><div class="pumute" id="ivst" style="text-align:center">'+esc(stTxt())+'</div>';return}
   var k=curK(),n=items(k).length;
   el.innerHTML='<div class="ivw">'+head()+'<div class="sptabs"><button data-iv="tab" data-v="carried" class="'+(Z.tab==="carried"?"on":"")+'">Carried ('+n+')</button><button data-iv="tab" data-v="add" class="'+(Z.tab==="add"?"on":"")+'">Add items</button></div>'+(Z.tab==="add"?'<div class="purow"><button class="pub2" data-iv="custom">+ Custom item</button></div>':'')+formHtml()+tools()+'<div class="spcard" id="ivlist">'+listHtml()+'</div><div class="pumute" id="ivst" style="text-align:center">'+esc(stTxt())+'</div></div>'}
  function list(){var el=document.getElementById("ivlist");if(el)el.innerHTML=listHtml();else draw();}

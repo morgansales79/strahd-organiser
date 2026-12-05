@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Curse of Strahd Organiser</title>
+<title>Curse of Strahd Dashboard</title>
 <style>
 :root{--bg:#16121a;--panel:#201a26;--line:#3a2f43;--text:#e8e2d6;--mute:#9a91a6;--acc:#c0334d;--acc2:#7e8db0;--field:#120f16;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-theme="light"]{--bg:#ecebf1;--panel:#fafafc;--line:#cfcbd9;--text:#1d1822;--mute:#5f5869;--acc:#a3203a;--acc2:#4b5b82;--field:#fff}
@@ -305,7 +305,7 @@ label.chk::after{content:"";position:absolute;inset:-5px -4px;z-index:-1}
 </head>
 <body>
 <header>
-  <div class="hdl"><h1>Curse of Strahd Organiser</h1><button id="syncdot" class="pill" hidden title="Tap to sync">Not synced</button></div>
+  <div class="hdl"><h1>Curse of Strahd Dashboard</h1><button id="syncdot" class="pill" hidden title="Tap to sync">Not synced</button></div>
   <div class="hdr"><div id="hdwarn" class="hdclk hdwarn" hidden title="Survival warnings"></div><div id="hdclk" class="hdclk" title="Barovian clock"></div></div>
 </header>
 <div id="bk"></div>
@@ -778,7 +778,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=368;var APPLABEL="1.806";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=369;var APPLABEL="1.807";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -1605,7 +1605,7 @@ function render(){
  if(ui.tab==="Active Session")setTimeout(spThumbs,0);
  document.getElementById("nav").innerHTML=TABS.filter(function(t){return t!=="NPCs"&&(t!=="Crafting"||crOn())}).map(function(t){return'<button data-a="tab" data-t="'+t+'" class="'+(t===ui.tab||(t==="Locations"&&(ui.tab==="NPCs"||ui.tab==="Minor"))?"on":"")+'">'+(t==="Spells"?"Spells/Inventory"+puNavN():t==="Enemies"?"Statblocks":t==="Locations"?"Locations &amp; NPCs":t==="Map"?"Maps":t)+'</button>'}).join("")+'<button data-a="loreopen" class="navcalc">Lore</button>'+(SS&&SS.loc==="Durst Manor"?'<button data-a="durstawake" class="navcalc'+(S.durstAwake?' on':'')+'">'+(S.durstAwake?'Quiet the house':'Awaken house')+'</button>':'');
  var v={Dashboard:dash,Party:party,Locations:function(){return lnBar()+locations()},Minor:function(){return lnBar()+locations(true)},NPCs:function(){return lnBar()+entities("npcs","NPCs","NPC")},Map:mapView,Quests:function(){return entities("quests","Quests","quest")},Enemies:enemies,Encounter:encounter,Sandbox:sbView,"Travel":tvView,Spells:spView,"Active Session":sessView,Strahd:strahd,Sessions:sessions,Crafting:crView}[ui.tab];
- document.getElementById("main").innerHTML=(ui.rs?'<div class="card" style="margin-bottom:14px"><h3>Replace everything with this backup?</h3><div class="mute">Your current organiser data will be overwritten.</div><div style="display:flex;gap:8px"><button class="pri" data-a="rsok">Replace</button><button data-a="rscancel">Cancel</button></div></div>':"")+v();
+ document.getElementById("main").innerHTML=(ui.rs?'<div class="card" style="margin-bottom:14px"><h3>Replace everything with this backup?</h3><div class="mute">Your current dashboard data will be overwritten.</div><div style="display:flex;gap:8px"><button class="pri" data-a="rsok">Replace</button><button data-a="rscancel">Cancel</button></div></div>':"")+v();
  document.getElementById("bk").innerHTML=ui.bk?'<div class="card" style="max-width:1160px;margin:16px auto 0"><div class="row" style="margin:0"><div><h3>Backup created</h3><div class="mute">Copy the text into a file and save it with a .json extension. Use Restore file to load it later.</div></div><div style="display:flex;gap:8px"><button data-a="copy">Copy backup</button><button data-a="closebk">Close</button></div></div><textarea id="bkt" readonly style="min-height:140px;font-family:monospace;font-size:12px">'+esc(ui.bk)+'</textarea></div>':""}
 /*SESS-START*/
 var SPDEF=[["loc","Location",[4,6]],["init","Initiative",[2,6]],["party","Party",[4,3]],["dice","Dice",[2,3]],["npcs","NPCs here",[2,6]],["quests","Quests here",[2,3]],["enemies","Enemies here",[4,3]],["notes","Session notes",[2,3]],["log","Session log",[2,6]],["day","Day and round",[2,3]],["maps","Maps",[4,3]],["travel","Travel",[4,4]],["order","Marching order",[2,3]],["combat","Combat controls",[2,3]],["rest","Rests and time",[2,3]],["hp","Party health",[4,3]]];
@@ -7628,7 +7628,7 @@ function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM
       else{var row={id:id,n:r.n,q:q,note:String(r.note||"")};if(r.u!=null)row.u=Math.max(0,parseInt(r.u,10)||0);invOf(m).push(row);B[id]=insSig(row);invLog(m,"Added "+q+" × "+r.n+tag(r))}dirty=true}}
     else delete B[id]});
    Object.keys(rq).forEach(function(id){var q=rq[id],r=invOf(m).filter(function(x){return x.id===id})[0];patch["rq/"+id]=null;if(!r||!q)return;var it=eqFind(r.n),want=+q.e?1:0,have=invEqCount(m,r.n)>0;
-    if(want&&!have){var sl=invSlotFor(m,it);if(!sl){fl[id]={m:"No free "+({w:"weapon",armor:"armor",shield:"shield",att:"attuned item"}[invKind(it)]||"")+" slot. Unequip something on the organiser first.",t:now}}else{delete fl[id];invLog(m,"Equipped "+it.n+tag(q));eqPkSet(m,sl,it.n);dirty=true}}
+    if(want&&!have){var sl=invSlotFor(m,it);if(!sl){fl[id]={m:"No free "+({w:"weapon",armor:"armor",shield:"shield",att:"attuned item"}[invKind(it)]||"")+" slot. Unequip something on the dashboard first.",t:now}}else{delete fl[id];invLog(m,"Equipped "+it.n+tag(q));eqPkSet(m,sl,it.n);dirty=true}}
     else if(!want&&have){delete fl[id];invUneq(m,r.n);dirty=true}});
    var x=insX(m,s,now),xs=JSON.stringify(x);if(s.xs!==xs){x.t=now;patch.x=x;s.xs=xs}
    if(dirty)changed.push(m);

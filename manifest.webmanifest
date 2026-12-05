@@ -1,7 +1,7 @@
 {
-  "name": "Curse of Strahd Organiser",
-  "short_name": "Strahd DM",
-  "description": "DM campaign organiser for Curse of Strahd (2016)",
+  "name": "Curse of Strahd Dashboard",
+  "short_name": "Strahd Dashboard",
+  "description": "DM campaign dashboard for Curse of Strahd (2016)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
