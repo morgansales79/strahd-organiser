@@ -1,6 +1,6 @@
 // Stash inventories: creation, rot rules, cool storage, phone sync
 const {chromium}=require('playwright');const path=require('path');
-const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
+const FB=require(require('path').join(__dirname,'fb-mock.js'));
 const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const store={};const b=await chromium.launch();
  const dmCtx=await b.newContext({viewport:{width:1280,height:900}});await dmCtx.route(/firebasedatabase\.app/,FB(store));
@@ -28,7 +28,7 @@ const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=
  const opts=await ph.locator('#ivwho option').allInnerTexts();console.log(opts);ok(opts.some(o=>/Stash: Wagon/.test(o))&&opts.some(o=>/Stash: Cellar/.test(o)),'phone lists the stashes');
  await ph.selectOption('#ivwho',{label:'Stash: Wagon'});await sleep(400);
  ok(await ph.locator('[data-iv="eqt"]').count()===0,'no Equipped toggle in a stash');
- await ph.screenshot({path:'/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/iv_stash.png'});
+ await ph.screenshot({path:require('os').tmpdir()+'/iv_stash.png'});
  await ph.click('[data-iv="stnew"]');await ph.fill('#ivstn','Safe house');await ph.check('#ivstc');await ph.click('[data-iv="stgo"]');await sleep(1500);
  ok(/Stash: Safe house/.test(await ph.locator('#ivwho option:checked').innerText()),'new stash appears at once on the phone');
  await dm.evaluate(()=>insTick());await dm.waitForTimeout(800);

@@ -1,6 +1,6 @@
 // Crafting items, spoilage text and buffs reach the phone companion
 const {chromium}=require('playwright');const path=require('path');
-const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
+const FB=require(require('path').join(__dirname,'fb-mock.js'));
 const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 (async()=>{const store={};const b=await chromium.launch();
  const dmCtx=await b.newContext({viewport:{width:1280,height:900}});await dmCtx.route(/firebasedatabase\.app/,FB(store));

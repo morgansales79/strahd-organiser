@@ -1,6 +1,6 @@
 // End-to-end test: organiser <-> phone spell sync against an in-memory Firebase
 const {chromium}=require('playwright');const path=require('path');
-const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
+const FB=require(require('path').join(__dirname,'fb-mock.js'));
 const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{const store={};const b=await chromium.launch();
@@ -17,11 +17,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const wiz=Object.keys(sp).find(k=>sp[k].info.n==='Test Wizard 8');console.log('wizard info:',JSON.stringify(sp[wiz].info).slice(0,700));
  // phone
  await ph.goto('file://'+ROOT+'/companion.html?c='+CODE);await ph.evaluate(()=>{localStorage.setItem('pu-name','Test Wizard 8');localStorage.setItem('pu-sec','spells')});await ph.reload();await ph.waitForTimeout(2500);
- await ph.screenshot({path:'/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/ph_mine.png'});
+ await ph.screenshot({path:require('os').tmpdir()+'/ph_mine.png'});
  console.log('phone text:',(await ph.locator('#sp-main').innerText()).slice(0,600).replace(/\n/g,' | '));
  // open picker
  await ph.click('[data-sp="pick"]');await ph.waitForTimeout(400);
- await ph.screenshot({path:'/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/ph_pick.png'});
+ await ph.screenshot({path:require('os').tmpdir()+'/ph_pick.png'});
  const tiles=await ph.$$('[data-sp="tick"]');console.log('picker tiles:',tiles.length);
  await tiles[0].click();await sleep(100);const t2=await ph.$$('[data-sp="tick"]');await t2[1].click();await sleep(1500);
  console.log('remote pr after phone:',JSON.stringify(store.parties[CODE].spells[wiz].pr));

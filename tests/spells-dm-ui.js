@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const path=require('path');
-const FB=require('/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/fb.js');
-const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';const SC='/tmp/claude-0/-home-claude/461bb31e-6f97-5088-9ef8-2c851f765933/scratchpad/';
+const FB=require(require('path').join(__dirname,'fb-mock.js'));
+const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';const SC=require('os').tmpdir()+'/';
 (async()=>{const store={};const b=await chromium.launch();
  const ctx=await b.newContext({viewport:{width:1280,height:1000}});await ctx.route(/firebasedatabase\.app/,FB(store));
  const dm=await ctx.newPage();const errs=[];dm.on('pageerror',e=>errs.push(e.message));dm.on('console',m=>{if(m.type()==='error'&&!/Failed to load/.test(m.text()))errs.push(m.text())});
