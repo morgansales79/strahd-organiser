@@ -778,7 +778,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=370;var APPLABEL="1.808";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=371;var APPLABEL="1.809";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -7617,7 +7617,7 @@ function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM
    Object.keys(ids).forEach(function(id){var l=L[id],r=R[id],ok=r&&typeof r==="object"&&r.n,b=B[id],ls=l?insSig(l):null,rs=ok?insSig(r):null;
     if(l&&ok){if(ls===rs)B[id]=ls;
      else if(rs===b){patch["it/"+id]=insRec(l);B[id]=ls}
-     else{var oq=l.q||1,on=l.note||"";l.n=r.n;l.q=Math.max(1,Math.min(9999,parseInt(r.q,10)||1));l.note=String(r.note||"");if(r.u!=null)l.u=Math.max(0,parseInt(r.u,10)||0);else delete l.u;
+     else{var oq=l.q||1,on=l.note||"";if(!(typeof crPoisonN==="function"&&crPoisonN(l.n)&&String(r.n)===crDisgN(l.n)))l.n=r.n;l.q=Math.max(1,Math.min(9999,parseInt(r.q,10)||1));l.note=String(r.note||"");if(r.u!=null)l.u=Math.max(0,parseInt(r.u,10)||0);else delete l.u;
       if(!eqFind(r.n)&&r.cu)insCustom(r);
       invLog(m,r.n+(oq!==l.q?": quantity "+oq+" to "+l.q:(on!==l.note?": note changed":": updated"))+tag(r));B[id]=insSig(l);dirty=true}}
     else if(l){if(b!==undefined&&ls===b){if(invEqCount(m,l.n))invUneq(m,l.n);invLog(m,"Removed "+(l.q||1)+" × "+l.n+tag(null));m.inv=invOf(m).filter(function(x){return x.id!==id});delete B[id];dirty=true}
@@ -8435,6 +8435,12 @@ CRX.a_cmgo=function(){var cm=crCm(),C=crS(),eat=(cm.eat||S.party.map(function(m)
 CRX.a_cmundo=function(){var C=crS();delete C.camp.meal;save();render()};
 var _restLongCm=restLong;restLong=function(){var C=crOn()?crS():null,M=C&&C.camp.meal,got=[];if(M)M.ids.forEach(function(id){var cb=document.querySelector('[data-rl="'+id+'"]');if(cb&&cb.checked)got.push(id)});
  var r=_restLongCm.apply(this,arguments);if(M){got.forEach(function(id){var m=crWhoRow(id);if(m)pcHdRegain(m,M.x)});delete C.camp.meal;save();if(got.length)try{clTurnToast("Camp meal: "+got.length+" "+(got.length===1?"person":"people")+" regained "+M.x+" extra Hit "+(M.x>1?"Dice":"Die")+".")}catch(e){}}return r};
+
+/* Poisonous mushrooms look like the safe ones on the players' phones: only the DM's tablet knows. */
+function crPoisonN(n){return/^wild mushrooms \(poisonous\)$/i.test(String(n||"").trim())}
+function crDisgN(n){return crPoisonN(n)?"Wild mushrooms":String(n==null?"":n)}
+var _insRecPm=insRec;insRec=function(r){if(r&&crPoisonN(r.n)){var c={};for(var k in r)c[k]=r[k];c.n=crDisgN(r.n);return _insRecPm.call(this,c)}return _insRecPm.apply(this,arguments)};
+var _insSigPm=insSig;insSig=function(r){if(r&&crPoisonN(r.n)){var c={};for(var k in r)c[k]=r[k];c.n=crDisgN(r.n);return _insSigPm.call(this,c)}return _insSigPm.apply(this,arguments)};
 /*CRAFT-END*/
 
 /*SPFX-START*/
