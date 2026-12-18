@@ -9170,6 +9170,14 @@ function btTapOk(t){if(t.closest(".prevp"))return true;if(t.closest("button,sele
 document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var card=t.closest("[data-bt]");if(!card)return;if(!btTapOk(t))return;var ae=document.activeElement;if(ae&&ae.blur&&card.contains(ae))ae.blur();backTurn(card.getAttribute("data-bt"))});
 /* names and initiative on the card that went last are tap targets, not text fields */
 var _encBt2=encCard;encCard=function(c,cur){var h=_encBt2.apply(this,arguments);if(h.indexOf('data-bt="')>-1){h=h.replace('class="cname"','class="cname" readonly style="cursor:pointer"').replace('data-f="init" ','data-f="init" readonly style="cursor:pointer" ')}return h};
+/* Wild Shape attacks grey out once Multiattack is used up (v1.813) */
+function wsAtkKey(n){return String(n||"").toLowerCase().replace(/\s*\(.*$/,"")}
+var _cadWs=clActDone;clActDone=function(c,kind){var cnt=false;if(kind==="atk"&&c&&c.wsOn&&S.turnId===c.id){var pa=ui.pa&&ui.pa.id===S.turnId?ui.pa:(ui.pa={id:S.turnId,atk:0});if(!pa.off){pa.wsN=(pa.wsN||0)+1;pa.wsBy=pa.wsBy||{};if(pa.pend){var k=wsAtkKey(pa.pend);pa.wsBy[k]=(pa.wsBy[k]||0)+1}cnt=true}}
+ var r=_cadWs.apply(this,arguments);if(cnt&&S.turnId===c.id){try{render()}catch(e){}}return r};
+function wsAtkOff(c,name){if(!c||!c.wsOn||S.turnId!==c.id)return"";var pa=ui.pa&&ui.pa.id===S.turnId?ui.pa:null;if(!pa||!pa.wsN)return"";var en=wsEnOf(c);if(!en)return"";var ml=multiLim(en),k=wsAtkKey(name),l=ml.lim[k];
+ if(pa.wsN>=ml.N)return"All "+ml.N+" attack"+(ml.N>1?"s":"")+" used this turn";if(l&&((pa.wsBy||{})[k]||0)>=l)return name+" limit ("+l+") reached";return""}
+var _clBtnsWs=clBtns;clBtns=function(c){var h=_clBtnsWs.apply(this,arguments);if(!h||!c||!c.wsOn||S.turnId!==c.id)return h;var a=clAtks(c);
+ return h.replace(/<button class="pri([^"]*)" data-cl="hit" data-id="([^"]*)" data-i="(\d+)"/g,function(all,cls,id,i){var x=a[+i],off=x?wsAtkOff(c,x.n):"";return off?'<button class="pri'+cls+' used" disabled title="'+esc(off)+'" data-cl="hit" data-id="'+id+'" data-i="'+i+'"':all})};
 try{render()}catch(e){}
 /*BACKTAP-END*/
 </script>
