@@ -19,4 +19,14 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  ok(r.t4==="a1"&&r.r4===2,'advance into round 2');
  ok(r.tb&&r.t5==="c1"&&r.r5===1,'Previous turn button goes back across the round');
  ok(r.t6==="a1"&&r.r6===2&&r.skipDead==="c1"&&r.t7==="c1"&&r.r7===1,'defeated monsters skipped, round goes back');
+ const t=await p.evaluate(()=>{var o={};S.combatants.forEach(c=>c.hp="11");S.round=1;S.turnId="";save();render();advanceTurn();advanceTurn();o.t0=S.turnId;
+  var card=document.querySelector('.cb.prevt');o.card=card&&card.getAttribute('data-bt');o.pill=!!(card&&card.querySelector('.prevp'));
+  var hp=card&&card.querySelector('input[data-f="hp"]');hp&&hp.click();o.afterInput=S.turnId;
+  card&&card.querySelector('.cbody').click();o.afterTap=S.turnId;
+  advanceTurn();ui.tab="Active Session";render();var row=document.querySelector('.spini.prevt');o.row=row&&row.getAttribute('data-bt');row&&row.click();o.afterRow=S.turnId;ui.tab="Encounter";render();return o});
+ console.log(JSON.stringify(t));
+ ok(t.t0==="b1"&&t.card==="a1"&&t.pill,'previous combatant card is marked "tap to go back"');
+ ok(t.afterInput==="b1",'tapping a field on the card does not go back');
+ ok(t.afterTap==="a1",'tapping the previous card goes back to their turn');
+ ok(t.row===null||t.afterRow==="a1",'tapping the previous row in the quick initiative panel goes back');
  ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();
