@@ -23,7 +23,13 @@ const invAll=p=>p.evaluate(()=>{var n={};S.party.forEach(m=>(m.inv||[]).forEach(
   if(SHOT)await p.screenshot({path:SHOT+'/hv-open.png'});
   const n0=await invAll(p);
   const hv=await p.$$eval('#crhvov [data-cr="hva"]',x=>x.length);ok(hv===3,'3 bodies to harvest (2 wolves, 1 zombie): '+hv);
-  for(let i=0;i<hv;i++){await p.click('#crhvov [data-cr="hva"] >> nth=0');await p.waitForTimeout(500);
+  for(let i=0;i<hv;i++){await p.click('#crhvov [data-cr="hva"] >> nth=0');await p.waitForTimeout(600);
+   const pop=await p.evaluate(()=>{var e=document.getElementById('crhvres');return e&&getComputedStyle(e).display!=='none'?e.innerText:''});ok(await top(p)==='crhvres'&&/Harvest results/.test(pop),'results popup '+(i+1)+' shows in front: '+pop.split('\n').slice(0,3).join(' / '));
+   if(i===0&&SHOT)await p.screenshot({path:SHOT+'/hv-res.png'});
+   const clk0=await p.evaluate(()=>absH());ok(/Time taken: 10 minutes/.test(pop)&&/Move the clock on by 10 minutes/.test(pop),'popup says how long it took, with the clock toggle');
+   if(i===1){await p.click('#crhvres input[data-crhc]');}
+   const inv0=JSON.stringify(await invAll(p)),pend=/Add to inventory and close/.test(pop);await p.click('#crhvres [data-cr="hvresok"]');await p.waitForTimeout(600);
+   ok(await top(p)==='crhvov','OK returns to the harvest screen');const dh=Math.round((await p.evaluate(()=>absH())-clk0)*60);ok(i>=1?dh===0:dh===10,'clock moved '+dh+' min'+(i>=1?' (toggled off, remembered while the harvest screen is open)':''));if(pend)ok(JSON.stringify(await invAll(p))!==inv0,'OK adds the harvested items');
    const r=await p.evaluate(()=>{var b=document.querySelector('#crhvov .clbox'),c=b.querySelector('.card');return{scroll:b.scrollTop,first:c&&c.innerText.slice(0,60)}});ok(r.scroll===0&&/harvested/.test(r.first),'result '+(i+1)+' shows at the top: '+r.first.split('\n')[0]);}
   if(SHOT)await p.screenshot({path:SHOT+'/hv-done.png'});
   ok(await p.evaluate(()=>/3 of 3 harvested/.test(document.getElementById('crhvov').innerText)),'progress shows 3 of 3');
