@@ -22,11 +22,12 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  const t=await p.evaluate(()=>{var o={};S.combatants.forEach(c=>c.hp="11");S.round=1;S.turnId="";save();render();advanceTurn();advanceTurn();o.t0=S.turnId;
   var card=document.querySelector('.cb.prevt');o.card=card&&card.getAttribute('data-bt');o.pill=!!(card&&card.querySelector('.prevp'));
   var hp=card&&card.querySelector('input[data-f="hp"]');hp&&hp.click();o.afterInput=S.turnId;
-  card&&card.querySelector('.cbody').click();o.afterTap=S.turnId;
+  card&&card.querySelector('.cbody').click();o.afterTap=S.turnId;advanceTurn();var c2=document.querySelector('.cb.prevt .cname');o.ro=c2&&c2.readOnly;c2&&c2.click();o.afterName=S.turnId;
   advanceTurn();ui.tab="Active Session";render();var row=document.querySelector('.spini.prevt');o.row=row&&row.getAttribute('data-bt');row&&row.click();o.afterRow=S.turnId;ui.tab="Encounter";render();return o});
  console.log(JSON.stringify(t));
  ok(t.t0==="b1"&&t.card==="a1"&&t.pill,'previous combatant card is marked "tap to go back"');
  ok(t.afterInput==="b1",'tapping a field on the card does not go back');
  ok(t.afterTap==="a1",'tapping the previous card goes back to their turn');
+ ok(t.ro&&t.afterName==="a1",'tapping the previous combatant\'s name goes back too');
  ok(t.row===null||t.afterRow==="a1",'tapping the previous row in the quick initiative panel goes back');
  ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();

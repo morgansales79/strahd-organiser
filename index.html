@@ -778,7 +778,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=374;var APPLABEL="1.812";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=375;var APPLABEL="1.813";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -1487,7 +1487,7 @@ function advanceTurn(){var oo=encOrder().has;if(!oo.length)return;
 function prevTurnOf(){if(!S.turnId)return null;var oo=encOrder().has,ci=oo.findIndex(function(c){return c.id===S.turnId}),wrap=false,t,cc;if(ci<0)return null;
  for(t=0;t<oo.length;t++){ci--;if(ci<0){ci=oo.length-1;wrap=true}cc=oo[ci];if(cc.id===S.turnId)return null;if(cc.kind==="mon"&&parseInt(cc.hp,10)<=0)continue;if(wrap&&S.round<=1)return null;return{id:cc.id,wrap:wrap,name:cc.name}}return null}
 function prevTurnBtn(lbl){var p=prevTurnOf();return p?'<button data-a="prevturn" title="Go back to '+esc(p.name)+'\'s turn">'+(lbl||'&larr; Back')+'</button>':''}
-function backTurn(id){var p=prevTurnOf();if(!p||(id&&id!==p.id))return;if(typeof undoSnap==="function")undoSnap();if(p.wrap)S.round=Math.max(1,S.round-1);S.turnId=p.id;ui.turnAtk={id:p.id,n:0,by:{}};ui.pa=null;save();render();
+function backTurn(id){var p=prevTurnOf();if(!p||(id&&id!==p.id))return;if(typeof undoSnap==="function")undoSnap();if(p.wrap)S.round=Math.max(1,S.round-1);S.turnId=p.id;ui.turnAtk={id:p.id,n:0,by:{}};ui.pa=null;try{if(SBX.on)SBX.played=S.round+":"+p.id+":done"}catch(e){}save();render();
  try{clTurnToast("Back to <b>"+esc(p.name)+"</b>'s turn"+(p.wrap?" (round "+S.round+")":"")+".")}catch(e){}
  setTimeout(function(){var el=document.querySelector(".cb.cur");if(el&&el.scrollIntoView)el.scrollIntoView({block:"center",behavior:"smooth"})},60)}
 function multiText(en){var sb=String(en&&en.statblock||""),m=sb.match(/Multiattack\b[^.\n]*\.\s[^\n]*(?:\n(?!\s*[A-Z][^.:\n]{1,45}\.\s)[^\n]*)*/i);return m?m[0]:""}
@@ -9166,7 +9166,10 @@ tmResume();if(TSM.on){try{render()}catch(e){}}
 /*BACKTAP-START*/
 (function(){var st=document.createElement("style");st.textContent=".cb.prevt,.spini.prevt{outline:2px dashed var(--acc2);outline-offset:-2px;cursor:pointer}.pill.prevp{background:var(--acc2);color:#fff;cursor:pointer}";document.head.appendChild(st)})();
 var _encBt=encCard;encCard=function(c,cur){var h=_encBt.apply(this,arguments);try{var p=S.turnId&&prevTurnOf();if(p&&p.id===c.id){h=h.replace('<div class="cb','<div data-bt="'+c.id+'" title="Tap to go back to '+esc(c.name)+'\'s turn" class="cb prevt');h=h.replace('<span class="ntw">','<span class="pill prevp">Went last: tap to go back</span><span class="ntw">')}}catch(e){}return h};
-document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var card=t.closest("[data-bt]");if(!card)return;if(t.closest("input,button,select,textarea,a,summary,label")&&!t.closest(".prevp"))return;backTurn(card.getAttribute("data-bt"))});
+function btTapOk(t){if(t.closest(".prevp"))return true;if(t.closest("button,select,textarea,a,summary"))return false;var inp=t.closest("input");if(inp)return inp.classList.contains("cname")||inp.getAttribute("data-f")==="init";if(t.closest(".cinit"))return true;var lb=t.closest("label");if(lb&&lb.querySelector("input:not(.cname)"))return false;return true}
+document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var card=t.closest("[data-bt]");if(!card)return;if(!btTapOk(t))return;var ae=document.activeElement;if(ae&&ae.blur&&card.contains(ae))ae.blur();backTurn(card.getAttribute("data-bt"))});
+/* names and initiative on the card that went last are tap targets, not text fields */
+var _encBt2=encCard;encCard=function(c,cur){var h=_encBt2.apply(this,arguments);if(h.indexOf('data-bt="')>-1){h=h.replace('class="cname"','class="cname" readonly style="cursor:pointer"').replace('data-f="init" ','data-f="init" readonly style="cursor:pointer" ')}return h};
 try{render()}catch(e){}
 /*BACKTAP-END*/
 </script>
