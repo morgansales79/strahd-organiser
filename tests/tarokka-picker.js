@@ -1,0 +1,27 @@
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+// Tarokka card picker on the Strahd tab (1.817)
+(async()=>{const b=await chromium.launch();const x=await b.newContext({viewport:{width:1280,height:900}});const p=await x.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ const open=async()=>{await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(800);await p.click('#nav [data-t="Strahd"]')};
+ const pick=(k,v)=>p.selectOption('[data-tks="'+k+'"]',v);const T=()=>p.evaluate(()=>JSON.parse(JSON.stringify(S.tarokka)));const txt=()=>p.innerText('.tkc');
+ await open();
+ const d=await p.evaluate(()=>({c:TKC.length,h:TKH.length,cu:new Set(TKC.map(x=>x[0])).size,su:new Set(TKC.map(x=>x[1])).size,full:TKC.every(x=>x.length===5&&x.every(Boolean))&&TKH.every(x=>x.length===5&&x[1].length&&x[1].every(a=>a[0]&&a[1])&&x[2]&&x[3]&&x[4])}));
+ ok(d.c===40&&d.h===14&&d.cu===40&&d.su===40&&d.full,'40 common and 14 high cards, all complete');
+ ok(await p.locator('[data-tks="tome"] option').count()===41&&await p.locator('[data-tks="ally"] option').count()===15,'dropdowns list each deck');
+ await pick('tome','Charlatan');await pick('symbol','Abjurer');await pick('sword','Hooded One');await pick('ally','Beast');await pick('enemy','Raven');
+ let t=await T();ok(/O4/.test(t.tome)&&/Q53/.test(t.symbol)&&/X5/.test(t.sword)&&/Zuleika/.test(t.ally)&&/K88/.test(t.strahdAt),'places recorded for all five');
+ ok(await p.locator('.tkq').count()===10,'an introduction and a line for each card');
+ ok(await p.locator('[data-tks="symbol"] option[value="Charlatan"]').count()===0&&await p.locator('[data-tks="enemy"] option[value="Beast"]').count()===0,'a used card leaves the other dropdowns');
+ if(process.env.SHOT)await p.screenshot({path:process.env.SHOT,fullPage:true});
+ await pick('ally','Ghost');ok(/Godfrey/.test((await T()).ally),'new ally card replaces the old place');await pick('alt','1');ok(/Klutz/.test((await T()).ally),'second ally option');
+ await p.fill('[data-o="tarokka"][data-f="tome"]','My own place');await pick('tome','Druid');
+ ok((await T()).tome==='My own place','typed text is not overwritten');await p.click('[data-tk="use"][data-p="tome"]');ok(/Y4/.test((await T()).tome),'Record this card\'s place');
+ await p.click('[data-tk="edit"][data-w="Druid"]');await p.fill('#tkedit','Line <b>one</b>\nLine two');await p.click('[data-tk="save"]');ok(/Line <b>one<\/b>\nLine two/.test(await txt()),'edited words shown as plain text');
+ await p.waitForTimeout(900);await open();t=await T();ok(t.words.Druid&&t.cards.tome==='Druid'&&t.cards.alt===1&&/Line two/.test(await txt()),'cards and words survive a reload');
+ await p.click('[data-tk="edit"][data-w="Druid"]');await p.click('[data-tk="reset"]');ok(!(await T()).words.Druid&&/wicked tree/.test(await txt()),"back to the app's words");
+ await p.click('#nav [data-t="Dashboard"]');ok(/Ally: Sir Klutz/.test(await p.innerText('#main')),'Dashboard shows the ally');
+ await p.click('#nav [data-t="Strahd"]');await p.fill('[data-o="tarokka"][data-f="motivation"]','Bride');await p.click('[data-tk="clear"]');ok((await T()).cards.tome==='Druid','clear asks first');await p.click('[data-tk="clear"]');t=await T();ok(!t.cards.tome&&!t.tome&&!t.ally&&t.motivation==='Bride','clear empties cards, keeps motivation');
+ const o=await p.evaluate(()=>norm({tarokka:{tome:'Old text',motivation:'M'}}).tarokka);ok(o.tome==='Old text'&&o.motivation==='M'&&o.ally===''&&o.cards&&o.words,'old saves load');
+ const bad=await p.evaluate(()=>norm({tarokka:{cards:{tome:'Nope',ally:'Beast'},words:null}}).tarokka);ok(!bad.cards.tome&&bad.cards.ally==='Beast','unknown card names dropped');
+ await p.setViewportSize({width:390,height:800});await pick('tome','Mercenary');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'fits a narrow screen');
+ ok(!errs.length,'no page errors '+errs.join(' | '));await b.close();process.exit(fails?1:0)})();
