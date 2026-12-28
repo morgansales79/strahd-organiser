@@ -15,6 +15,7 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  ok(await p.evaluate(()=>TKC.concat(TKH).every(x=>TKM[x[0]])&&Object.keys(TKM).length===54),'every card has a meaning');
  ok(await p.locator('[data-tks="symbol"] option[value="Charlatan"]').count()===0&&await p.locator('[data-tks="enemy"] option[value="Beast"]').count()===0,'a used card leaves the other dropdowns');
  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT,fullPage:true});
+ ok(/Kiril Stoyanovich/.test(await txt())&&/inspiration/.test(await txt()),'ally conditions in the DM note');
  await pick('ally','Ghost');ok(/Godfrey/.test((await T()).ally),'new ally card replaces the old place');await pick('alt','1');ok(/Klutz/.test((await T()).ally),'second ally option');
  await p.fill('[data-o="tarokka"][data-f="tome"]','My own place');await pick('tome','Druid');
  ok((await T()).tome==='My own place','typed text is not overwritten');await p.click('[data-tk="use"][data-p="tome"]');ok(/Y4/.test((await T()).tome),'Record this card\'s place');
