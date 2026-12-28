@@ -41,7 +41,7 @@ label.f input,label.f select,label.f textarea{margin-top:3px;color:var(--text);f
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stat{font-family:inherit;font-weight:700;font-size:2.2rem;line-height:1;color:var(--acc)}
 .mute{color:var(--mute);font-size:.85rem}
-.tkc{grid-column:1/-1}.tkr{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}.tkl{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.tkq{flex:1;border-left:3px solid var(--acc);padding:2px 0 2px 12px;font-size:1.1rem;line-height:1.5;white-space:pre-wrap}.tkb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tkw{border:1px solid var(--acc);border-radius:8px;padding:10px 12px}.tkown{font-size:.75rem;line-height:1.3}.tkc{grid-column:1/-1}.tkr{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}.tkl{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}.tkq{flex:1;border-left:3px solid var(--acc);padding:2px 0 2px 12px;font-size:1.1rem;line-height:1.5;white-space:pre-wrap}.tkb{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /*TOGGLE*/
 input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:58px!important;height:28px!important;min-height:0;padding:0;margin:0;border-radius:14px;border:2px solid var(--line);background:#6b6275;cursor:pointer;transition:background .15s,border-color .15s;vertical-align:middle}
 input[type=checkbox]::before{content:"OFF";position:absolute;right:7px;top:0;line-height:24px;font-size:11px;font-weight:700;letter-spacing:.3px;color:#fff}
@@ -786,7 +786,7 @@ function tkGet(k){var t=S.tarokka,p=tkPos(k),n=t.cards[k],c=tkCard1(p,n);if(!c)r
 function tkFill(k,old){var t=S.tarokka,f=tkPos(k)[2],g=tkGet(k);if(!t[f].trim()||(old&&t[f]===old.place))t[f]=g?g.place:""}
 function tkTxt(key,def){var t=S.tarokka,mine=t.words[key],on=TKE.k===key;
  if(on)return'<label class="f">Words to read aloud<textarea id="tkedit" style="min-height:96px">'+esc(mine||def)+'</textarea></label><div class="tkb"><button class="pri" data-tk="save" data-w="'+esc(key)+'">Save words</button><button data-tk="cancel">Cancel</button>'+(mine?'<button data-tk="reset" data-w="'+esc(key)+'">Use the app\'s words</button>':'')+'</div>';
- return'<div class="tkl"><div class="tkq">'+esc(mine||def)+'</div><button data-tk="edit" data-w="'+esc(key)+'" aria-label="Edit words">Edit</button></div>'}
+ return'<div class="tkl"><div class="tkq">'+esc(mine||def)+(mine?'':'<div class="mute tkown">App\'s wording, not the book\'s</div>')+'</div><button data-tk="edit" data-w="'+esc(key)+'" aria-label="Edit words">Edit</button></div>'}
 /* Load book text: reads the lines and meanings out of the user's own chapter 1 and appendix E PDFs, on the device, into S.tarokka.words */
 function tkPdfLines(file){return scPdfLib().then(function(lib){return file.arrayBuffer().then(function(buf){return lib.getDocument({data:buf}).promise})}).then(function(doc){
  var out=[],i=1,cur="",y0=null,h0=0;
@@ -811,10 +811,10 @@ function tkReadCh1(L){var o={},seen={},first=-1,i,m,k;
   if(b.length===5)TKP.forEach(function(p,n){o["intro:"+p[0]]=b[n]})}
  return o}
 /* Appendix E: the tables that say what each card represents */
-function tkReadAppE(L){var o={},T=L.join(" ").replace(/\b(Card )?Name Represents\b/g," ").replace(/\s+/g," "),R="(?:Master|One|Two|Three|Four|Five|Six|Seven|Eight|Nine) of (?:swords|stars|coins|glyphs)",W=["Master","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"];
+function tkReadAppE(L){var o={},T=L.join(" ").replace(/(Card\s*)?Name\s*Represents/g," ").replace(/\s+/g," "),R="(?:Master|One|Two|Three|Four|Five|Six|Seven|Eight|Nine)\\s*of\\s*(?:[Ss]words|[Ss]tars|[Cc]oins|[Gg]lyphs)",W=["Master","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"];
  function put(n,t){t=t.trim();if(t&&t.length<260)o["mean:"+n]="The "+n+". "+t+(/[.!?]$/.test(t)?"":".")}
- TKC.forEach(function(c){var a=c[1].split(" of "),w=a[0]==="Master"?"Master":W[+a[0]],m=T.match(new RegExp("\\b"+w+" of "+a[1]+" "+c[0]+" (.+?)(?= "+R+"\\b| (?:Swords|Stars|Coins|Glyphs) This suit| Tarokka Cards|$)","i"));if(m)put(c[0],m[1])});
- var H=["Artifact","Beast","Broken One","Darklord","Donjon","Ghost","Executioner","Horseman","Innocent","Marionette","Mists","Raven","Seer","Tempter"],m=T.match(new RegExp("\\b"+H.join(" ([^\\u0000]{8,260}?) ")+" (.{8,260}?)(?= Common Deck)"));
+ TKC.forEach(function(c){var a=c[1].split(" of "),w=a[0]==="Master"?"Master":W[+a[0]],m=T.match(new RegExp(w+"\\s*of\\s*(?:"+a[1]+"|"+a[1].toLowerCase()+")\\s*"+c[0].replace(" ","\\s*")+"\\s*([A-Z].+?)(?=\\s*"+R+"|\\s*(?:Swords|Stars|Coins|Glyphs)\\s*This suit|\\s*Tarokka Cards|$)"));if(m)put(c[0],m[1])});
+ var H=["Artifact","Beast","Broken One","Darklord","Donjon","Ghost","Executioner","Horseman","Innocent","Marionette","Mists","Raven","Seer","Tempter"],m=T.match(new RegExp(H.map(function(n){return n.replace(" ","\\s*")+"\\s*([A-Z].{8,260}?)"}).join("\\s*")+"(?=\\s*Common Deck)"));
  if(m)H.forEach(function(n,i){put(n,m[i+1])});
  return o}
 function tkLoadBook(files){var got={},bad=[],i=0;
@@ -833,9 +833,13 @@ function tkRow(p){var t=S.tarokka,k=p[0],n=t.cards[k]||"",g=tkGet(k),deck=p[3]==
  (g?(k==="ally"&&c[1].length>1?'<label class="f">This card has two allies, pick one<select data-tks="alt">'+c[1].map(function(a,i){return'<option value="'+i+'"'+(i===(t.cards.alt||0)?' selected':'')+'>'+esc(a[0])+'</option>'}).join("")+'</select></label>':'')+
  tkTxt("intro:"+k,p[4])+tkTxt("mean:"+n,"The "+n+". "+TKM[n])+tkTxt(g.k,g.line)+'<div class="mute"><b>DM:</b> '+esc(g.place)+(g.dm?'. '+esc(g.dm.trim()):'')+'</div>'+
  (t[p[2]]!==g.place?'<div class="tkb"><span class="mute">Recorded below: '+esc(t[p[2]]||"nothing")+'</span><button data-tk="use" data-p="'+k+'">Record this card\'s place</button></div>':''):'')+'</div>'}
+function tkCount(){var w=S.tarokka.words,m=0,r=0;Object.keys(w).forEach(function(k){if(k.indexOf("mean:")===0)m++;else r++});return{m:m,r:r,M:TKC.length+TKH.length,R:5+TKC.length+TKH.reduce(function(a,h){return a+h[1].length+1},0)}}
+function tkStatus(){var c=tkCount(),h=c.r>=c.R&&c.m>=c.M;
+ if(h)return'<div class="mute" id="tkstat"><b>Showing the book\'s text</b> for every card.</div>';
+ return'<div class="tkw" id="tkstat">'+(!c.r&&!c.m?'<b>This is not the book\'s text yet.</b> The lines below are the app\'s own wording. To see the exact text, tap Load book text and pick your chapter 1 (Into the Mists) and appendix E PDFs.':'<b>Some lines are not the book\'s text yet.</b> Chapter 1 lines: '+c.r+' of '+c.R+' loaded. Appendix E meanings: '+c.m+' of '+c.M+' loaded. The rest are the app\'s own wording and are marked.')+'</div>'}
 function tkCardHtml(){var t=S.tarokka,any=TKP.some(function(p){return t.cards[p[0]]});
  var tf=function(l,f){return'<label class="f">'+l+'<input data-o="tarokka" data-f="'+f+'" value="'+esc(t[f])+'"></label>'};
- return'<div class="card tkc"><div class="row" style="margin:0"><h3>Tarokka reading</h3>'+(any?'<button data-tk="clear">'+(TKE.k==="!clear"?'Confirm: clear all five cards':'Clear cards')+'</button>':'')+'</div><p class="mute" style="margin:0">Choose each card as it is turned over, then read the text below it aloud. The wording is the app\'s own until you load the book\'s text from your own chapter 1 (Into the Mists) and appendix E PDFs. You can pick both files at once. The text is saved with your game.</p><div class="tkb"><label class="btn" tabindex="0">Load book text<input type="file" id="tkpdf" accept="application/pdf,.pdf" multiple hidden></label>'+(Object.keys(t.words).length?'<button data-tk="own">'+(TKE.k==="!own"?'Confirm: remove book text and your edits':'Use the app\'s words')+'</button>':'')+'</div>'+(TKE.msg?'<div class="mute" id="tkmsg" role="status">'+esc(TKE.msg)+'</div>':'')+
+ return'<div class="card tkc"><div class="row" style="margin:0"><h3>Tarokka reading</h3>'+(any?'<button data-tk="clear">'+(TKE.k==="!clear"?'Confirm: clear all five cards':'Clear cards')+'</button>':'')+'</div><p class="mute" style="margin:0">Choose each card as it is turned over, then read the text below it aloud. Loaded text is saved with your game.</p>'+tkStatus()+'<div class="tkb"><label class="btn'+(tkCount().r&&tkCount().m?"":" pri")+'" tabindex="0">Load book text<input type="file" id="tkpdf" accept="application/pdf,.pdf" multiple hidden></label>'+(Object.keys(t.words).length?'<button data-tk="own">'+(TKE.k==="!own"?'Confirm: remove book text and your edits':'Use the app\'s words')+'</button>':'')+'</div>'+(TKE.msg?'<div class="mute" id="tkmsg" role="status">'+esc(TKE.msg)+'</div>':'')+
  TKP.map(tkRow).join("")+'<h3>Recorded results</h3><p class="mute" style="margin:0">Filled in from the cards, and shown on the Dashboard. You can change them.</p><div class="g2">'+tf("Tome of Strahd location","tome")+tf("Holy Symbol of Ravenkind location","symbol")+tf("Sunsword location","sword")+tf("Ally against Strahd","ally")+tf("Where the final confrontation takes place","strahdAt")+tf("Strahd's motivation","motivation")+'</div></div>'}
 document.addEventListener("change",function(e){var el=e.target,k=el&&el.dataset&&el.dataset.tks;if(!k)return;var c=S.tarokka.cards,p=k==="alt"?"ally":k,old=tkGet(p);
  if(k==="alt")c.alt=+el.value;else{if(k==="ally")c.alt=0;if(el.value)c[k]=el.value;else delete c[k]}
@@ -978,7 +982,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=382;var APPLABEL="1.820";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=383;var APPLABEL="1.821";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};

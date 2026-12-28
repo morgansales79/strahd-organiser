@@ -19,6 +19,7 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  // once installed, everything must work with no connection
  await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>{const k=(await caches.keys()).find(n=>/^strahd-organiser/.test(n));return k&&await(await caches.open(k)).match('pdf/pdf.worker.min.js')},null,{timeout:60000});
  await p.reload();await p.waitForTimeout(800);await x.setOffline(true);await p.click('#nav [data-t="Strahd"]');
+ ok(/not the book's text yet/.test(await p.innerText('#tkstat')),'warns that the text is not the book\'s');
  let m=await load('other.pdf');ok(/no Tarokka card text/.test(m)&&!Object.keys(await words()).length,'a wrong PDF is reported: '+m);
  await p.evaluate(()=>{S.tarokka.words.Druid='My own druid line'});
  m=await load('ch1.pdf','appE.pdf');ok(/79 of 80 lines/.test(m)&&/54 of 54/.test(m)&&/Kept 1 line/.test(m),'offline, both files at once: '+m);
@@ -28,6 +29,9 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  ok(['tome','symbol','sword','ally','enemy'].every((k,i)=>w['intro:'+k]==='Opening line '+(i+1)+'.'),'five opening lines');
  ok(D.c.concat(D.h).every(([n])=>w['mean:'+n]==='The '+n+'. '+mean(n)+'.'),'54 meanings');
  await p.selectOption('[data-tks="tome"]','Charlatan');ok(/Opening line 1\.[\s\S]*The Charlatan\. Sense of[\s\S]*The find for Charlatan/.test(await p.innerText('.tkc')),'the reading shows the loaded text in order');
+ ok(/Showing the book's text/.test(await p.innerText('#tkstat'))&&!await p.locator('.tkown').count(),'says the book\'s text is showing');
+ await p.evaluate(()=>{delete S.tarokka.words['mean:Charlatan'];render()});ok(/53 of 54/.test(await p.innerText('#tkstat'))&&await p.locator('.tkown').count()===1,'marks a line that is missing');await p.evaluate(()=>{S.tarokka.words['mean:Charlatan']='x';save();render()});
+ ok(await p.evaluate(()=>{var T='High DeckNameRepresents'+['Artifact','Beast','Broken One','Darklord','Donjon','Ghost','Executioner','Horseman','Innocent','Marionette','Mists','Raven','Seer','Tempter'].map(n=>n+'Some meaning here').join('')+'Common Deck'+TKC.map(c=>({1:'One',2:'Two',3:'Three',4:'Four',5:'Five',6:'Six',7:'Seven',8:'Eight',9:'Nine'}[c[1][0]]||'Master')+' of '+c[1].split(' of ')[1].toLowerCase()+c[0]+'Some meaning here').join('')+'Tarokka Cards';var o=tkReadAppE([T]);return Object.keys(o).length===54&&Object.keys(o).every(k=>/^The .+\. Some meaning here\.$/.test(o[k]))}),'reads tables whose cells run together');
  await p.waitForTimeout(900);await p.reload();await p.waitForTimeout(800);ok(Object.keys(await words()).length===134,'survives a reload');
  await p.click('#nav [data-t="Strahd"]');await p.click('[data-tk="own"]');ok(Object.keys(await words()).length===134,'asks before removing');await p.click('[data-tk="own"]');ok(!Object.keys(await words()).length&&/mill/.test(await p.innerText('.tkc')),"back to the app's words");
  ok(!errs.length,'no page errors '+errs.join(' | '));await b.close();srv.close();fs.rmSync(T,{recursive:true});process.exit(fails?1:0)})();
