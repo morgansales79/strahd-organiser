@@ -1,0 +1,33 @@
+const {chromium}=require('playwright');const path=require('path'),fs=require('fs'),os=require('os'),http=require('http');
+const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+// Load book text on the Tarokka card (1.820). The PDFs are made here with the book's layout and made-up lines: never put the book's own text in this repo.
+(async()=>{const T=fs.mkdtempSync(path.join(os.tmpdir(),'tk-'));
+ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':/js$/.test(f)?'text/javascript':/html$/.test(f)?'text/html':'application/octet-stream'});r.end(d)})});
+ await new Promise(r=>srv.listen(0,'127.0.0.1',r));const URL0='http://127.0.0.1:'+srv.address().port+'/';
+ const b=await chromium.launch();const x=await b.newContext({viewport:{width:1280,height:900}});const p=await x.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto(URL0);await p.waitForTimeout(800);
+ const D=await p.evaluate(()=>({c:TKC.map(x=>[x[0],x[1]]),h:TKH.map(x=>[x[0],x[1].length])}));
+ const box=(h,t)=>'<div class="b">'+(h?'<b>'+h+'</b><br>':'')+t+'</div>';
+ const high=k=>D.h.map(([n,a])=>k==='s'?box(n+' (King of Clubs)','Strahd line for '+n+'.'):a>1?box('A. '+n+' (Joker 2)','First ally line for '+n+'.')+box('B. '+n+' (Joker 2)','Second ally line for '+n+'.'):box(n+' (Jack of Spades)','First ally line for '+n+'.')).join('');
+ const ch1='<style>.b{margin:90px 0;font:15px/23px serif;width:420px}</style><h1>Chapter 1</h1><p>Jack of clubs Seer</p>'+box('','Not part of the reading.')+[1,2,3,4,5].map(i=>box('','Opening line '+i+'.')).join('')+D.c.map(([n,s])=>box(s+'—'+n,'The find for '+n+' is written here, on a line long enough to wrap around onto the next one.')).join('')+high('a')+high('s')+box('','Other boxed text.');
+ const W={1:'One',2:'Two',3:'Three',4:'Four',5:'Five',6:'Six',7:'Seven',8:'Eight',9:'Nine'},O=['Artifact','Beast','Broken One','Darklord','Donjon','Ghost','Executioner','Horseman','Innocent','Marionette','Mists','Raven','Seer','Tempter'];
+ const mean=n=>'Sense of '+n.toLowerCase()+' given here; a second part long enough to wrap in its table cell';
+ const appE='<style>table{width:420px}</style><h1>Appendix E</h1><p>The three of glyphs is also known as the healer.</p><h4>High Deck</h4><table><tr><th>Name<th>Represents'+O.map(n=>'<tr><td>'+n+'<td>'+mean(n)).join('')+'</table><h2>Common Deck</h2>'+['Swords','Stars','Coins','Glyphs'].map(s=>'<h3>'+s+'</h3><p>This suit symbolizes something.</p><h4>'+s+'</h4><table><tr><th>Card<th>Name<th>Represents'+D.c.filter(c=>c[1].endsWith(s)).reverse().map(([n,c])=>'<tr><td>'+(W[c[0]]||'Master')+' of '+s.toLowerCase()+'<td>'+n+'<td>'+mean(n)).join('')+'</table>').join('')+'<h2>Tarokka Cards</h2>'+O.map(n=>'<p>'+n.toUpperCase()+'</p>').join('');
+ const g=await x.newPage();for(const [n,h] of [['ch1',ch1],['appE',appE],['other','<p>Nothing here</p>']]){await g.setContent(h);await g.pdf({path:T+'/'+n+'.pdf',...(n==='ch1'?{width:'900px',height:'14000px'}:{})})}await g.close();
+ const load=async(...f)=>{await p.evaluate(()=>{TKE.msg=''});await p.setInputFiles('#tkpdf',f.map(n=>T+'/'+n));await p.waitForFunction(()=>TKE.msg&&!/^Reading/.test(TKE.msg),null,{timeout:60000});return p.innerText('#tkmsg')};
+ const words=()=>p.evaluate(()=>S.tarokka.words);
+ // once installed, everything must work with no connection
+ await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>{const k=(await caches.keys()).find(n=>/^strahd-organiser/.test(n));return k&&await(await caches.open(k)).match('pdf/pdf.worker.min.js')},null,{timeout:60000});
+ await p.reload();await p.waitForTimeout(800);await x.setOffline(true);await p.click('#nav [data-t="Strahd"]');
+ let m=await load('other.pdf');ok(/no Tarokka card text/.test(m)&&!Object.keys(await words()).length,'a wrong PDF is reported: '+m);
+ await p.evaluate(()=>{S.tarokka.words.Druid='My own druid line'});
+ m=await load('ch1.pdf','appE.pdf');ok(/79 of 80 lines/.test(m)&&/54 of 54/.test(m)&&/Kept 1 line/.test(m),'offline, both files at once: '+m);
+ const w=await words(),E=D.c.every(([n])=>n==='Druid'||w[n]==='The find for '+n+' is written here, on a line long enough to wrap around onto the next one.');
+ ok(E&&w.Druid==='My own druid line','all common lines right, own edit kept');
+ ok(D.h.every(([n,a])=>w[n+':ally1']==='First ally line for '+n+'.'&&w[n+':strahd']==='Strahd line for '+n+'.'&&(a<2||w[n+':ally2']==='Second ally line for '+n+'.')),'all high lines right');
+ ok(['tome','symbol','sword','ally','enemy'].every((k,i)=>w['intro:'+k]==='Opening line '+(i+1)+'.'),'five opening lines');
+ ok(D.c.concat(D.h).every(([n])=>w['mean:'+n]==='The '+n+'. '+mean(n)+'.'),'54 meanings');
+ await p.selectOption('[data-tks="tome"]','Charlatan');ok(/Opening line 1\.[\s\S]*The Charlatan\. Sense of[\s\S]*The find for Charlatan/.test(await p.innerText('.tkc')),'the reading shows the loaded text in order');
+ await p.waitForTimeout(900);await p.reload();await p.waitForTimeout(800);ok(Object.keys(await words()).length===134,'survives a reload');
+ await p.click('#nav [data-t="Strahd"]');await p.click('[data-tk="own"]');ok(Object.keys(await words()).length===134,'asks before removing');await p.click('[data-tk="own"]');ok(!Object.keys(await words()).length&&/mill/.test(await p.innerText('.tkc')),"back to the app's words");
+ ok(!errs.length,'no page errors '+errs.join(' | '));await b.close();srv.close();fs.rmSync(T,{recursive:true});process.exit(fails?1:0)})();

@@ -706,7 +706,7 @@ var TKH=[
 ["Ghost",[["Sir Godfrey Gwilym, Argynvostholt (Q37)","A knight has fallen, and his whole order with him. He haunts the house of a dead dragon.","DC 15 Charisma (Persuasion) to convince him the order's honor can be restored."],["Sir Klutz, Castle Ravenloft, catacombs, crypt 33 (K84)","Deep under the castle lies a knight who was not careful with his feet. Wake him!","Pull the sword from his armor. He stays until he or Strahd drops to 0 hit points, not just seven days."]],"Go to the grave of his father. You will find him there.","Castle Ravenloft, Tomb of King Barov and Queen Ravenovia (K88)","In a frenzy of rage and despair."],
 ["Executioner",[["Ismark Kolyanovich, Village of Barovia (E2)","The devil has chosen a bride, and the bride has a brother. People say he is the lesser man. They are wrong about him.","He won't go to the castle until Ireena is safe."]],"I see him on a high balcony. He looks down at this poor land, and he smiles.","Castle Ravenloft, Overlook (K6)","Looking out over the balcony."],
 ["Horseman",[["Nikolai Wachter the elder, Wachterhaus, Vallaki (N4o)","A nobleman is dead, and his widow will not leave him. If you can make him live again, he will fight for you.","Needs raise dead or resurrection. Rictavio gives them a scroll of raise dead if he learns of the need."],["Arrigal, Vistani camp, Vallaki (N9c)","I see one of us whose trade is death. His name is Arrigal. He will leave his dark master for you, but watch him! That soul is rotten.","Told of the reading, he comes with them. If Strahd is defeated, he turns on the party."]],"One place always calls him back, and it is a place of the dead.","Castle Ravenloft, Strahd's Tomb (K86)","In his coffin, ready to attack."],
-["Innocent",[["Ireena Kolyana, Village of Barovia (E4)","The one he wants for his bride is the one you need beside you!","She insists on coming once told, but not until her father Kolyan is buried. Ismark objects."],["Parriwimple, Bildrath's Mercantile, Village of Barovia (E1)","A kind boy, very strong and not very clever. You will find him working in a shop, in the village of Barovia.","He needs a good reason, such as saving Ireena. Bildrath won't let him go."]],"He is with the one whose blood ruined him. A brother, a bright flame blown out too early.","Castle Ravenloft, Sergei's Tomb (K85)","Lying across the coffin, weeping."],
+["Innocent",[["Parriwimple, Bildrath's Mercantile, Village of Barovia (E1)","A kind boy, very strong and not very clever. You will find him working in a shop, in the village of Barovia.","He needs a good reason, such as saving Ireena. Bildrath won't let him go."],["Ireena Kolyana, Village of Barovia (E4)","The one he wants for his bride is the one you need beside you!","She insists on coming once told, but not until her father Kolyan is buried. Ismark objects."]],"He is with the one whose blood ruined him. A brother, a bright flame blown out too early.","Castle Ravenloft, Sergei's Tomb (K85)","Lying across the coffin, weeping."],
 ["Marionette",[["Pidlwick II, Castle Ravenloft (K59)","What a thing! Somebody made it, and made it like a man. It never grows old, and it wanders the castle towers alone."],["Clovin Belview, Abbey of Saint Markovia, Krezk (S17)","Look for a musician who has two heads. The place where he lives is hungry and sad.","He won't leave while the Abbot lives. After that, wine will bribe him. No benefit without his viol."]],"Climb high. The castle has a heart, and it beats. He will be close to it.","Castle Ravenloft, North Tower Peak (K60)","Standing next to the iron chest."],
 ["Mists",[["Ezmerelda d'Avenir, Abbey of Saint Markovia, Krezk (S19)","A woman of my people walks these roads alone. She seeks her old teacher, and she never stays long in one place. Try the abbey of the saint, close to the mists.","She can also turn up in other places in Barovia."]],"No. The mist is too thick. The cards will not show me where he hides.","Not shown: your choice of place in Castle Ravenloft","Pick any place in the castle, or let Madam Eva read again when the party comes back after three days."],
 ["Raven",[["Davian Martikov, Wizard of Wines (W)","The feathered ones live among the vines, and an old man leads them. There is one good fight left in him.","He insists on making peace with his son Urwin (N2) before going to the castle."]],"Go to the grave of his mother. You will find him there.","Castle Ravenloft, Tomb of King Barov and Queen Ravenovia (K88)","In a frenzy of rage and despair."],
@@ -772,7 +772,7 @@ var TKP=[["tome","1. Tome of Strahd","tome","c","This card is about the past. Kn
 ["sword","3. Sunsword","sword","c","This card is about strength. It speaks of a blade made of sunlight, and of revenge."],
 ["ally","4. Strahd's enemy (your ally)","ally","h","This card is about a friend, one who can help you greatly against the dark."],
 ["enemy","5. Strahd","strahdAt","h","And this card is about him, the dark one, stronger than any mortal. It will show you where to find him."]];
-var TKE={k:""};
+var TKE={k:"",msg:""};
 function tkNorm(t){var c=t.cards||{},w=t.words||{},o={tome:str(t.tome),symbol:str(t.symbol),sword:str(t.sword),ally:str(t.ally),strahdAt:str(t.strahdAt),motivation:str(t.motivation),cards:{},words:{}};
  TKP.forEach(function(p){var n=str(c[p[0]]);if(tkCard1(p,n))o.cards[p[0]]=n});o.cards.alt=c.alt===1?1:0;
  if(typeof w==="object")Object.keys(w).forEach(function(k){if(str(w[k]).trim())o.words[k]=str(w[k])});return o}
@@ -787,6 +787,47 @@ function tkFill(k,old){var t=S.tarokka,f=tkPos(k)[2],g=tkGet(k);if(!t[f].trim()|
 function tkTxt(key,def){var t=S.tarokka,mine=t.words[key],on=TKE.k===key;
  if(on)return'<label class="f">Words to read aloud<textarea id="tkedit" style="min-height:96px">'+esc(mine||def)+'</textarea></label><div class="tkb"><button class="pri" data-tk="save" data-w="'+esc(key)+'">Save words</button><button data-tk="cancel">Cancel</button>'+(mine?'<button data-tk="reset" data-w="'+esc(key)+'">Use the app\'s words</button>':'')+'</div>';
  return'<div class="tkl"><div class="tkq">'+esc(mine||def)+'</div><button data-tk="edit" data-w="'+esc(key)+'" aria-label="Edit words">Edit</button></div>'}
+/* Load book text: reads the lines and meanings out of the user's own chapter 1 and appendix E PDFs, on the device, into S.tarokka.words */
+function tkPdfLines(file){return scPdfLib().then(function(lib){return file.arrayBuffer().then(function(buf){return lib.getDocument({data:buf}).promise})}).then(function(doc){
+ var out=[],i=1,cur="",y0=null,h0=0;
+ function flush(){var t=cur.replace(/\s+/g," ").trim();if(t)out.push(t);cur=""}
+ function next(){if(i>doc.numPages){flush();try{doc.destroy()}catch(e){}return out}
+  return doc.getPage(i++).then(function(pg){return pg.getTextContent().then(function(tc){flush();y0=null;
+   tc.items.forEach(function(it){if(typeof it.str!=="string")return;
+    if(it.str.trim()){var y=it.transform[5],h=it.height||Math.hypot(it.transform[2],it.transform[3])||h0||12;
+     if(y0!==null&&Math.abs(y-y0)>3*Math.max(h,h0)){flush();if(out.length&&out[out.length-1]!=="")out.push("")}y0=y;h0=h}
+    cur+=it.str;if(it.hasEOL)flush()});
+   try{pg.cleanup()}catch(e){}return next()})})}
+ return next()})}
+/* Chapter 1: a blank line marks the end of a box. Returns {key: text} */
+function tkReadCh1(L){var o={},seen={},first=-1,i,m,k;
+ function body(j){var t=[];while(j<L.length&&L[j]!==""&&t.length<8)t.push(L[j++]);return t.join(" ")}
+ for(i=0;i<L.length;i++){k="";
+  if((m=L[i].match(/^(\d|Master) of (Swords|Stars|Coins|Glyphs)\s*[\u2014\u2013-]\s*(.+)$/i))){var c=TKC.find(function(x){return x[1].toLowerCase()===(m[1]+" of "+m[2]).toLowerCase()&&x[0].toLowerCase()===m[3].trim().toLowerCase()});if(c){k=c[0];if(first<0)first=i}}
+  else if((m=L[i].match(/^(?:([AB])\. )?([A-Z][A-Za-z ]+?) \((?:(?:King|Queen|Jack) of \w+|Joker \d)\)$/))){var h=TKH.find(function(x){return x[0]===m[2]});
+   if(h){if(m[1])k=h[0]+":ally"+(m[1]==="A"?1:2);else if(h[1].length>1||seen[h[0]])k=h[0]+":strahd";else{k=h[0]+":ally1";seen[h[0]]=1}}}
+  if(k){var t=body(i+1);if(t&&!o[k])o[k]=t}}
+ if(first>0){var b=[],q=[];for(i=first-1;i>=0&&b.length<5;i--){if(L[i]===""){if(q.length)b.unshift(q.join(" "));q=[]}else q.unshift(L[i])}
+  if(b.length===5)TKP.forEach(function(p,n){o["intro:"+p[0]]=b[n]})}
+ return o}
+/* Appendix E: the tables that say what each card represents */
+function tkReadAppE(L){var o={},T=L.join(" ").replace(/\b(Card )?Name Represents\b/g," ").replace(/\s+/g," "),R="(?:Master|One|Two|Three|Four|Five|Six|Seven|Eight|Nine) of (?:swords|stars|coins|glyphs)",W=["Master","One","Two","Three","Four","Five","Six","Seven","Eight","Nine"];
+ function put(n,t){t=t.trim();if(t&&t.length<260)o["mean:"+n]="The "+n+". "+t+(/[.!?]$/.test(t)?"":".")}
+ TKC.forEach(function(c){var a=c[1].split(" of "),w=a[0]==="Master"?"Master":W[+a[0]],m=T.match(new RegExp("\\b"+w+" of "+a[1]+" "+c[0]+" (.+?)(?= "+R+"\\b| (?:Swords|Stars|Coins|Glyphs) This suit| Tarokka Cards|$)","i"));if(m)put(c[0],m[1])});
+ var H=["Artifact","Beast","Broken One","Darklord","Donjon","Ghost","Executioner","Horseman","Innocent","Marionette","Mists","Raven","Seer","Tempter"],m=T.match(new RegExp("\\b"+H.join(" ([^\\u0000]{8,260}?) ")+" (.{8,260}?)(?= Common Deck)"));
+ if(m)H.forEach(function(n,i){put(n,m[i+1])});
+ return o}
+function tkLoadBook(files){var got={},bad=[],i=0;
+ TKE.msg="Reading the PDF. A big file can take a minute.";render();
+ function next(){if(i>=files.length)return Promise.resolve();var f=files[i++];
+  return tkPdfLines(f).then(function(L){var a=tkReadCh1(L),b=tkReadAppE(L);if(!Object.keys(a).length&&!Object.keys(b).length)bad.push(f.name+": no Tarokka card text found.");Object.assign(got,a,b)},function(e){bad.push(f.name+": "+(e&&e.message==="pdfengine"?"the PDF reader could not be loaded.":e&&e.name==="PasswordException"?"it is password protected.":"it could not be opened."))}).then(next)}
+ return next().then(function(){var w=S.tarokka.words,kept=0,n=0,mean=0,read=0;
+  Object.keys(got).forEach(function(k){if(w[k]&&w[k]!==got[k]){kept++;return}w[k]=got[k];n++;if(k.indexOf("mean:")===0)mean++;else read++});
+  var need=5+TKC.length+TKH.reduce(function(a,h){return a+h[1].length+1},0),m=[];
+  if(n)m.push("Loaded "+(read?read+" of "+need+" lines from chapter 1":"")+(read&&mean?" and ":"")+(mean?mean+" of "+(TKC.length+TKH.length)+" meanings from appendix E":"")+".");
+  if(kept)m.push("Kept "+kept+" line"+(kept===1?"":"s")+" you had changed yourself.");
+  TKE.msg=m.concat(bad).join(" ");if(n)save();render()})}
+document.addEventListener("change",function(e){var el=e.target;if(!el||el.id!=="tkpdf")return;var f=Array.prototype.slice.call(el.files||[]);if(f.length)tkLoadBook(f)});
 function tkRow(p){var t=S.tarokka,k=p[0],n=t.cards[k]||"",g=tkGet(k),deck=p[3]==="c"?TKC:TKH,used=TKP.filter(function(q){return q[0]!==k&&q[3]===p[3]}).map(function(q){return t.cards[q[0]]}),c=tkCard1(p,n);
  return'<div class="tkr"><label class="f">'+p[1]+'<select data-tks="'+k+'"><option value="">Choose a card</option>'+abcBy(deck,function(x){return x[0]}).filter(function(x){return used.indexOf(x[0])<0}).map(function(x){return'<option value="'+esc(x[0])+'"'+(x[0]===n?' selected':'')+'>'+esc(x[0]+(p[3]==="c"?" ("+x[1]+")":""))+'</option>'}).join("")+'</select></label>'+
  (g?(k==="ally"&&c[1].length>1?'<label class="f">This card has two allies, pick one<select data-tks="alt">'+c[1].map(function(a,i){return'<option value="'+i+'"'+(i===(t.cards.alt||0)?' selected':'')+'>'+esc(a[0])+'</option>'}).join("")+'</select></label>':'')+
@@ -794,7 +835,7 @@ function tkRow(p){var t=S.tarokka,k=p[0],n=t.cards[k]||"",g=tkGet(k),deck=p[3]==
  (t[p[2]]!==g.place?'<div class="tkb"><span class="mute">Recorded below: '+esc(t[p[2]]||"nothing")+'</span><button data-tk="use" data-p="'+k+'">Record this card\'s place</button></div>':''):'')+'</div>'}
 function tkCardHtml(){var t=S.tarokka,any=TKP.some(function(p){return t.cards[p[0]]});
  var tf=function(l,f){return'<label class="f">'+l+'<input data-o="tarokka" data-f="'+f+'" value="'+esc(t[f])+'"></label>'};
- return'<div class="card tkc"><div class="row" style="margin:0"><h3>Tarokka reading</h3>'+(any?'<button data-tk="clear">'+(TKE.k==="!clear"?'Confirm: clear all five cards':'Clear cards')+'</button>':'')+'</div><p class="mute" style="margin:0">Choose each card as it is turned over, then read the text below it aloud. The wording is the app\'s own. Tap Edit to type or paste the book\'s text: it is saved with your game.</p>'+
+ return'<div class="card tkc"><div class="row" style="margin:0"><h3>Tarokka reading</h3>'+(any?'<button data-tk="clear">'+(TKE.k==="!clear"?'Confirm: clear all five cards':'Clear cards')+'</button>':'')+'</div><p class="mute" style="margin:0">Choose each card as it is turned over, then read the text below it aloud. The wording is the app\'s own until you load the book\'s text from your own chapter 1 (Into the Mists) and appendix E PDFs. You can pick both files at once. The text is saved with your game.</p><div class="tkb"><label class="btn" tabindex="0">Load book text<input type="file" id="tkpdf" accept="application/pdf,.pdf" multiple hidden></label>'+(Object.keys(t.words).length?'<button data-tk="own">'+(TKE.k==="!own"?'Confirm: remove book text and your edits':'Use the app\'s words')+'</button>':'')+'</div>'+(TKE.msg?'<div class="mute" id="tkmsg" role="status">'+esc(TKE.msg)+'</div>':'')+
  TKP.map(tkRow).join("")+'<h3>Recorded results</h3><p class="mute" style="margin:0">Filled in from the cards, and shown on the Dashboard. You can change them.</p><div class="g2">'+tf("Tome of Strahd location","tome")+tf("Holy Symbol of Ravenkind location","symbol")+tf("Sunsword location","sword")+tf("Ally against Strahd","ally")+tf("Where the final confrontation takes place","strahdAt")+tf("Strahd's motivation","motivation")+'</div></div>'}
 document.addEventListener("change",function(e){var el=e.target,k=el&&el.dataset&&el.dataset.tks;if(!k)return;var c=S.tarokka.cards,p=k==="alt"?"ally":k,old=tkGet(p);
  if(k==="alt")c.alt=+el.value;else{if(k==="ally")c.alt=0;if(el.value)c[k]=el.value;else delete c[k]}
@@ -803,6 +844,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
  if(a==="edit"){TKE.k=w;render();var x=document.getElementById("tkedit");if(x)x.focus();return}
  if(a==="save"){var v=document.getElementById("tkedit").value.trim();if(v)t.words[w]=v;else delete t.words[w]}
  if(a==="reset")delete t.words[w];
+ if(a==="own"){if(TKE.k!=="!own"){TKE.k="!own";render();return}t.words={};TKE.msg=""}
  if(a==="use"){var g=tkGet(b.dataset.p);if(g)t[tkPos(b.dataset.p)[2]]=g.place}
  if(a==="clear"){if(TKE.k!=="!clear"){TKE.k="!clear";render();return}
   TKP.forEach(function(p){var g=tkGet(p[0]);if(g&&t[p[2]]===g.place)t[p[2]]=""});t.cards={alt:0}}
@@ -936,7 +978,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=381;var APPLABEL="1.819";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=382;var APPLABEL="1.820";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
