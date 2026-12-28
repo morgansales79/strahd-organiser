@@ -711,6 +711,61 @@ var TKH=[
 ["Mists",[["Ezmerelda d'Avenir, Van Richten's Tower (V)","A woman of my people walks these roads alone. She seeks her old teacher, and she never stays long in one place."]],"No. The mist is too thick. The cards will not show me where he hides.","Not shown: your choice of place in Castle Ravenloft","Pick any place in the castle, or let Madam Eva read again when the party comes back after three days."],
 ["Raven",[["Davian Martikov, Wizard of Wines (W)","The feathered ones live among the vines, and an old man leads them. There is one good fight left in him."]],"Go to the grave of his mother. You will find him there.","Castle Ravenloft, Tomb of King Barov and Queen Ravenovia (K88)","In a frenzy of rage and despair."],
 ["Tempter",[["Arabelle, Lake Zarovich (L) or the Vistani camp (N9)","I see a little one, a child of my people. Go quickly! Her life hangs by a thread."],["Vasilka, Abbey of Saint Markovia, Krezk (S13)","I hear a bell. For a wedding? For a funeral? It rings from an abbey on a mountain, where there is a woman who was made from many."]],"A beautiful woman hides a secret room, and it is full of temptation. He is at the top of his little tower of gold.","Castle Ravenloft, Treasury (K41)","Perched on top of the tower."]];
+/* What each card stands for, read after its name (the app's own wording) */
+var TKM={"Avenger":"An avenger wants justice, or revenge, and goes on a great quest to be rid of an evil.",
+"Paladin":"He is noble, and he keeps his word. Trust this one.",
+"Soldier":"Here is war, and what war costs. The one who can bear it longest comes home.",
+"Mercenary":"She fights for gold, or for power, and she has more strength inside her than you can see.",
+"Myrmidon":"A hero's card. Fate turns around, and the small one beats the great one.",
+"Berserker":"Here is the beast in all of us, wild and cruel and thirsty for blood.",
+"Hooded One":"A stranger comes, and nobody knows him. Fear closes the door, and so does hatred.",
+"Dictator":"This is bad rule. He governs with fear, and with the fist.",
+"Torturer":"Here is pain, and somebody who enjoys giving it.",
+"Warrior":"Strength! Force! What cannot be opened with words, this one breaks.",
+"Transmuter":"Something new is found, and it changes things nobody meant to change. Chaos comes after.",
+"Diviner":"This is the card of wisdom, and of things seen before they happen.",
+"Enchanter":"A troubled heart. It is confused, it is afraid to fail, and it hides this from you.",
+"Abjurer":"Think clearly. You have walked past something, a small thing, and it matters.",
+"Elementalist":"The land against the works of men. Sometimes it feeds us, and sometimes it buries us.",
+"Evoker":"Here is magic that has slipped its leash. It burns whatever is near.",
+"Illusionist":"Lies, my dears, and secret friends who meet in the night. Somebody is plotting.",
+"Necromancer":"Here is a thing that should not be, and somebody who cannot leave it alone. That road ends badly.",
+"Conjurer":"A danger comes from outside our world, and you will not expect it. Somebody thought himself a god.",
+"Wizard":"Riddles and mysteries, and a great hunger for magic.",
+"Swashbuckler":"A rogue, yes, but we like him! His purse is open, and so is his heart.",
+"Philanthropist":"This one gives. Even gold can fight evil, in the right hands.",
+"Trader":"Buying and selling. Some of it is fair, and some of it comes in after dark.",
+"Merchant":"A rare chance is offered to you. Count your fingers after you shake hands.",
+"Guild Member":"Many hands do one work, and they are proud of it.",
+"Beggar":"Luck turns over in one night. The rich man begs, and the beggar eats well.",
+"Thief":"Something will be taken from you. It may be your purse, or it may be your good name.",
+"Tax Collector":"Rotten men in high places! But look closely, there may be one honest man among them.",
+"Miser":"He has so much, and he sits on it, and he is never happy.",
+"Rogue":"With this one, money opens every door.",
+"Monk":"Here is a quiet mind. This one is calm, and sure, and leans on nobody.",
+"Missionary":"Somebody carries words from place to place. They may be words of faith, or they may be words of fear.",
+"Healer":"This is the card of healing. But where there is a healer, there is sickness too, or a curse.",
+"Shepherd":"One who guards the others, and it is a heavy thing to carry.",
+"Druid":"Nature is cruel, and it does not say sorry. The storm can be inside you, too.",
+"Anarchist":"A great change is coming. What you believe will be tested.",
+"Charlatan":"Here is a liar. He says one thing to your face, and he believes another.",
+"Bishop":"He keeps every rule, and he makes his plans in secret.",
+"Traitor":"Someone close will turn on you. Someone has lost their faith.",
+"Priest":"This one serves something higher, and sees by its light.",
+"Artifact":"There is one thing that matters more than all the others. It must be kept safe, or it must be destroyed.",
+"Beast":"Here is great rage, great passion. Something wicked is just under the skin.",
+"Broken One":"He has lost, and he has lost everything. This is the card of despair.",
+"Darklord":"One man, and all the power is his, and all of it is evil. What he does touches everyone.",
+"Donjon":"A prison. Sometimes it has walls, and sometimes it is only an idea that will not let you go.",
+"Seer":"A clever mind, and a bright one. It can shape what is still to come.",
+"Ghost":"The past is not finished. An old enemy comes back, or an old secret climbs out of the ground.",
+"Executioner":"Death is near for somebody accused, and maybe that somebody did nothing wrong.",
+"Horseman":"Death is riding. Fortunes fall, and old families come to an end.",
+"Innocent":"Here is somebody who matters very much. They are in danger, and they cannot save themselves.",
+"Marionette":"Somebody else is pulling the strings. Look for a spy, or a servant.",
+"Mists":"A mystery is in front of you, and you cannot walk around it. It will try your spirit on a long road.",
+"Raven":"A good card! Something hidden is found, and luck turns your way.",
+"Tempter":"A sweet voice leads good people to bad places."};
 /* The five places in the reading: key, heading, field it fills in, deck, line read before the card */
 var TKP=[["tome","1. Tome of Strahd","tome","c","This card is about the past. Know the old stories, and you will know your enemy."],
 ["symbol","2. Holy Symbol of Ravenkind","symbol","c","This card is about hope. It speaks of a holy thing that guards and protects."],
@@ -735,7 +790,7 @@ function tkTxt(key,def){var t=S.tarokka,mine=t.words[key],on=TKE.k===key;
 function tkRow(p){var t=S.tarokka,k=p[0],n=t.cards[k]||"",g=tkGet(k),deck=p[3]==="c"?TKC:TKH,used=TKP.filter(function(q){return q[0]!==k&&q[3]===p[3]}).map(function(q){return t.cards[q[0]]}),c=tkCard1(p,n);
  return'<div class="tkr"><label class="f">'+p[1]+'<select data-tks="'+k+'"><option value="">Choose a card</option>'+abcBy(deck,function(x){return x[0]}).filter(function(x){return used.indexOf(x[0])<0}).map(function(x){return'<option value="'+esc(x[0])+'"'+(x[0]===n?' selected':'')+'>'+esc(x[0]+(p[3]==="c"?" ("+x[1]+")":""))+'</option>'}).join("")+'</select></label>'+
  (g?(k==="ally"&&c[1].length>1?'<label class="f">This card has two allies, pick one<select data-tks="alt">'+c[1].map(function(a,i){return'<option value="'+i+'"'+(i===(t.cards.alt||0)?' selected':'')+'>'+esc(a[0])+'</option>'}).join("")+'</select></label>':'')+
- tkTxt("intro:"+k,p[4])+tkTxt(g.k,g.line)+'<div class="mute"><b>DM:</b> '+esc(g.place)+(g.dm?'. '+esc(g.dm):'')+'</div>'+
+ tkTxt("intro:"+k,p[4])+tkTxt("mean:"+n,"The "+n+". "+TKM[n])+tkTxt(g.k,g.line)+'<div class="mute"><b>DM:</b> '+esc(g.place)+(g.dm?'. '+esc(g.dm):'')+'</div>'+
  (t[p[2]]!==g.place?'<div class="tkb"><span class="mute">Recorded below: '+esc(t[p[2]]||"nothing")+'</span><button data-tk="use" data-p="'+k+'">Record this card\'s place</button></div>':''):'')+'</div>'}
 function tkCardHtml(){var t=S.tarokka,any=TKP.some(function(p){return t.cards[p[0]]});
  var tf=function(l,f){return'<label class="f">'+l+'<input data-o="tarokka" data-f="'+f+'" value="'+esc(t[f])+'"></label>'};
@@ -881,7 +936,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=379;var APPLABEL="1.817";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=380;var APPLABEL="1.818";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};

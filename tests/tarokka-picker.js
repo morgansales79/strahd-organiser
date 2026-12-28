@@ -10,7 +10,9 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  ok(await p.locator('[data-tks="tome"] option').count()===41&&await p.locator('[data-tks="ally"] option').count()===15,'dropdowns list each deck');
  await pick('tome','Charlatan');await pick('symbol','Abjurer');await pick('sword','Hooded One');await pick('ally','Beast');await pick('enemy','Raven');
  let t=await T();ok(/O4/.test(t.tome)&&/Q53/.test(t.symbol)&&/X5/.test(t.sword)&&/Zuleika/.test(t.ally)&&/K88/.test(t.strahdAt),'places recorded for all five');
- ok(await p.locator('.tkq').count()===10,'an introduction and a line for each card');
+ ok(await p.locator('.tkq').count()===15,'introduction, card name with meaning, and line for each card');
+ const q=await p.locator('.tkq').allInnerTexts();ok(/^The Charlatan\. .*liar/.test(q[1])&&/mill/.test(q[2])&&/^The Raven\. /.test(q[13]),'name and meaning come before the line');
+ ok(await p.evaluate(()=>TKC.concat(TKH).every(x=>TKM[x[0]])&&Object.keys(TKM).length===54),'every card has a meaning');
  ok(await p.locator('[data-tks="symbol"] option[value="Charlatan"]').count()===0&&await p.locator('[data-tks="enemy"] option[value="Beast"]').count()===0,'a used card leaves the other dropdowns');
  if(process.env.SHOT)await p.screenshot({path:process.env.SHOT,fullPage:true});
  await pick('ally','Ghost');ok(/Godfrey/.test((await T()).ally),'new ally card replaces the old place');await pick('alt','1');ok(/Klutz/.test((await T()).ally),'second ally option');
