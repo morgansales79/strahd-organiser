@@ -975,18 +975,21 @@ function norm(raw){
  var st=b.strahd||{};s.strahd={attitude:str(st.attitude)||"Curious",knows:str(st.knows),next:str(st.next)};
  var t=b.tarokka||{};s.tarokka=tkNorm(t);
  return s}
-function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(r)return norm(JSON.parse(r))}catch(e){}return fresh()}
+var SV={raw:null,pend:false,at:0,h:"",bad:false,failAt:0,sure:"",err:""};
+/* The one place that writes the saved game. If another window has saved since and this one is not in use, take its game instead of writing over it. */
+function keyWrite(force){SV.pend=false;try{if(!force&&!document.hasFocus()){var c=localStorage.getItem(KEY);if(c&&c!==SV.raw){svTake(c);return false}}var r=JSON.stringify(S);localStorage.setItem(KEY,r);SV.raw=r;svGood();return true}catch(e){svFail();return false}}
+function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem(OLD);if(r){SV.raw=r;return norm(JSON.parse(r))}}catch(e){}return fresh()}
 var SBX={on:false};
 var S=load(),ui={tab:"Dashboard",q:"",bk:"",pv:null,msg:"",del:null,rs:null,edit:false,rearr:false,hideDone:false,stat:false,hideDead:false,hideUnmet:false,atk:false,atkAc:"",atkMode:"n",atkLog:{},openUn:{},calc:{open:false,target:"",expr:"",mode:"1"}},timer=null;
 try{var up=JSON.parse(localStorage.getItem("cos-ui")||"{}");if(up.tab&&(TABS.indexOf(up.tab)>-1||up.tab==="Minor"))ui.tab=up.tab;ui.hideDone=!!up.hideDone;ui.stat=!!up.stat;ui.hideDead=!!up.hideDead;ui.atk=!!up.atk;ui.atkAc=up.atkAc||"";ui.ltSurv=(up.ltSurv&&typeof up.ltSurv==="object")?up.ltSurv:{};ui.atkMode=up.atkMode||"n";ui.hideUnmet=!!up.hideUnmet;ui.wsAll=!!up.wsAll}catch(e){}
 function saveUi(){try{localStorage.setItem("cos-ui",JSON.stringify({tab:ui.tab,hideDone:ui.hideDone,stat:ui.stat,hideDead:ui.hideDead,hideUnmet:ui.hideUnmet,atk:ui.atk,atkAc:ui.atkAc,atkMode:ui.atkMode,wsAll:ui.wsAll,ltSurv:ui.ltSurv}))}catch(e){}}
-function save(){if(SBX.on||TSM.on)return;gsetDirty(true);var sb=document.getElementById("syncbtn");if(sb)sb.textContent="Sync \u2022";var sd=document.getElementById("syncdot");if(sd)sd.hidden=false;clearTimeout(timer);timer=setTimeout(function(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+function save(){if(SBX.on||TSM.on)return;gsetDirty(true);var sb=document.getElementById("syncbtn");if(sb)sb.textContent="Sync \u2022";var sd=document.getElementById("syncdot");if(sd)sd.hidden=false;clearTimeout(timer);SV.pend=true;timer=setTimeout(function(){keyWrite()},250)}
 function abc(l){return l.slice().sort(function(a,b){return String(a).localeCompare(String(b))})}
 function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).localeCompare(String(f(b)))})}
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=397;var APPLABEL="1.835";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=398;var APPLABEL="1.836";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -996,7 +999,7 @@ function dash(){
  var tkRows=[["Tome of Strahd",tk.tome],["Holy Symbol of Ravenkind",tk.symbol],["Sunsword",tk.sword],["Ally",tk.ally],["Strahd's location",tk.strahdAt],["Motivation",tk.motivation]];
  var tkCard='<div class="card"><h3>Tarokka reading</h3>'+tkRows.map(function(r){return'<div><span class="mute">'+r[0]+':</span> '+esc(r[1]||"not set")+'</div>'}).join("")+'</div>';
  var lb="";try{lb=localStorage.getItem("cos-lastbackup")||""}catch(e){}
- var bkCard='<div class="card"><h3>Options</h3><div class="mute">'+(gdirty()?"This device has changes that are not synced. ":"")+(lb?"Last backup: "+esc(new Date(lb).toLocaleDateString()):"No backup made yet. Your data is saved only in this browser.")+' <span style="white-space:nowrap">App version v'+APPLABEL+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="syncbtn">'+(gdirty()?"Sync \u2022":"Sync")+'</button><button id="syncopt">Sync options</button><button data-a="backup">Create backup</button><button data-aud="tog" class="'+(au().on?"pri":"")+'">Ambient sound: '+(au().on?"on":"off")+'</button><button data-aud="panel">Sound settings</button><button data-ct="tog" class="'+(ctCfg().on?"pri":"")+'">Real-time clock: '+(ctCfg().on?"on":"off")+'</button><button data-ct="log">Time log</button><button data-vo="panel">Voice files</button><button data-inj="tog" class="'+(injOn()?"pri":"")+'">Injuries: '+(injOn()?"on":"off")+'</button><button data-inj="rules">Injury rules</button><label class="btn" tabindex="0">Restore file<input type="file" id="rf" accept="application/json,.json" hidden></label><button data-a="theme" aria-label="Toggle light or dark theme">Theme</button></div></div>';
+ var bkCard='<div class="card"><h3>Options</h3><div class="mute">'+(gdirty()?"This device has changes that are not synced. ":"")+(lb?"Last backup: "+esc(new Date(lb).toLocaleDateString()):"No backup made yet. Your data is saved only in this browser.")+' <span style="white-space:nowrap">App version v'+APPLABEL+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="syncbtn">'+(gdirty()?"Sync \u2022":"Sync")+'</button><button id="syncopt">Sync options</button><button data-a="backup">Create backup</button><button data-sv="list">Auto-saves</button><button data-aud="tog" class="'+(au().on?"pri":"")+'">Ambient sound: '+(au().on?"on":"off")+'</button><button data-aud="panel">Sound settings</button><button data-ct="tog" class="'+(ctCfg().on?"pri":"")+'">Real-time clock: '+(ctCfg().on?"on":"off")+'</button><button data-ct="log">Time log</button><button data-vo="panel">Voice files</button><button data-inj="tog" class="'+(injOn()?"pri":"")+'">Injuries: '+(injOn()?"on":"off")+'</button><button data-inj="rules">Injury rules</button><label class="btn" tabindex="0">Restore file<input type="file" id="rf" accept="application/json,.json" hidden></label><button data-a="theme" aria-label="Toggle light or dark theme">Theme</button></div></div>';
  return'<h2 class="row">Campaign dashboard</h2><div class="grid">'+box(S.party.length,"party members")+box(met+" / "+S.npcs.length,"NPCs met")+box(act+" active, "+done+" done","of "+S.quests.length+" quests")+box(vis+" / "+(S.locations.length-mnAll.length),"locations visited")+box(mnVis+" / "+mnAll.length,"minor locations visited")+box(S.sessions.length,"sessions logged")+
  '<div class="card"><h3>Barovian day and time</h3>'+clkHtml()+'</div>'+
  '<div class="card"><h3>Strahd</h3><div>Attitude: '+esc(S.strahd.attitude)+'</div><div class="mute">Final confrontation: '+esc(tk.strahdAt||"not set")+'</div></div>'+'<div class="card"><h3>Calculator</h3><div class="mute">Quick sums for damage, healing or anything else.</div><div style="margin-top:8px"><button class="pri" data-a="gcopen">Open calculator</button></div></div>'+voRecapCard()+restCard()+actCard+tkCard+bkCard+'</div>'}
@@ -3765,7 +3768,7 @@ SBX.log=[];SBX.auto=true;SBX.autoEn=true;SBX.min=true;SBX.gap=10;SBX.dist=30;SBX
 function sbLog(t){SBX.log.push("R"+(S.round||1)+" · "+t);if(SBX.log.length>300)SBX.log.shift();try{sbBarDraw()}catch(e){}}
 function sbHideOv(){["tgpop","castov","hitov","clov","mdov","atkpop","startpop"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display="none"});ui.tg=null;ui.cs=null;ui.ht=null;ui.md=null;ui.initq=null;ui.turnAtk=null;ui.cl=null}
 function sbFull(m){var mx=parseInt(m.maxHp,10);if(!isNaN(mx))m.curHp=String(mx);m.su={};m.arcUsed=false;m.hdUsed=0;m.wsUsed=0;m.wsOn=false;m.wsCur="";if(m.petHp)m.petCur=m.petHp}
-function sbEnter(){if(SBX.on)return;try{clearTimeout(timer);if(!TSM.on)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function sbEnter(){if(SBX.on)return;clearTimeout(timer);if(!TSM.on)keyWrite(true);
  var cp=JSON.parse(JSON.stringify(S));SBX.real=S;S=cp;SBX.on=true;SBX.keep=null;SBX.log=[];SBX.logf="";SBX.over="";SBX.played="";SBX.sel="";
  S.combatants=[];S.round=1;S.turnId="";S.clog=[];S.cpend=[];S.fx=[];S.btlog=[];S.party.forEach(sbFull);sbHideOv();try{spInit()}catch(e){}}
 /* floating live feed: always visible at the bottom of the screen while the sandbox is open */
@@ -4336,7 +4339,7 @@ document.addEventListener("click",function(e){
  else if(a==="hidedone"){ui.hideDone=!ui.hideDone;saveUi();render()}
  else if(a==="custadd"){var ci=b.parentNode.querySelector("input.custn"),cn=ci?ci.value.trim().slice(0,80):"";if(cn){var cl=b.dataset.cl;S[k].unshift(k==="npcs"?{id:uid(),name:cn,location:cl,met:false,notes:""}:{id:uid(),name:cn,location:cl,status:"Not started",notes:""});save();render()}}
  else if(a==="unassign"){var un=S[k].find(function(x){return x.id===b.dataset.id});if(un){un.location="Roaming / Other";save();render()}}
- else if(a==="rsok"){if(ui.rs){S=ui.rs;spInit();save()}ui.rs=null;render()}
+ else if(a==="rsok"){if(ui.rs){svStore("Before restoring a file");S=ui.rs;spInit();save()}ui.rs=null;render()}
  else if(a==="rscancel"){ui.rs=null;render()}
  else if(a==="day"){S.day=Math.max(1,S.day+parseInt(b.dataset.d,10));save();render()}
  else if(a==="backup"){ui.bk=JSON.stringify(S,null,2);try{localStorage.setItem("cos-lastbackup",new Date().toISOString())}catch(x){}try{var bl=new Blob([ui.bk],{type:"application/json"}),ur=URL.createObjectURL(bl),an=document.createElement("a");an.href=ur;an.download="strahd-organiser-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(an);an.click();setTimeout(function(){document.body.removeChild(an);URL.revokeObjectURL(ur)},500)}catch(x){}
@@ -5523,13 +5526,13 @@ function gapi(method,url,body,raw){
    return j})})}
 /* ---- device sync (Drive app data) ---- */
 function drvPush(fileId,rev){
- var p=JSON.stringify({app:"strahd-organiser",rev:rev,savedAt:new Date().toISOString(),dev:gdev(),data:S}),pr;
+ var sent=JSON.stringify(S),p=JSON.stringify({app:"strahd-organiser",rev:rev,savedAt:new Date().toISOString(),dev:gdev(),data:S}),pr;
  if(fileId)pr=gapi("PATCH","https://www.googleapis.com/upload/drive/v3/files/"+fileId+"?uploadType=media&fields=id",p,{type:"application/json"});
  else{var bd="strahdb"+uid(),body="--"+bd+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify({name:GDF,parents:["appDataFolder"]})+"\r\n--"+bd+"\r\nContent-Type: application/json\r\n\r\n"+p+"\r\n--"+bd+"--";
   pr=gapi("POST","https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",body,{type:"multipart/related; boundary="+bd})}
- return pr.then(function(r){var id=r&&r.id||fileId;clearTimeout(timer);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}gset({lastRev:rev,fileId:id,lastAt:new Date().toISOString()});gsetDirty(false);return id})}
+ return pr.then(function(r){var id=r&&r.id||fileId;clearTimeout(timer);keyWrite(true);gset({lastRev:rev,fileId:id,lastAt:new Date().toISOString()});gsetDirty(JSON.stringify(S)!==sent);return id})}
 function drvAdopt(p,rev,fileId){
- S=norm(p.data);spInit();clearTimeout(timer);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ svStore("Before loading Google\u2019s copy");S=norm(p.data);spInit();clearTimeout(timer);keyWrite(true);
  gset({lastRev:rev,fileId:fileId,lastAt:new Date().toISOString()});gsetDirty(false);render()}
 function syncDevice(){if(SBX.on||TSM.on)return Promise.resolve();
  var c=gcfg();
@@ -5538,11 +5541,13 @@ function syncDevice(){if(SBX.on||TSM.on)return Promise.resolve();
   if(!f)return drvPush("",1).then(function(){gLog("Uploaded this device's data to Google (first sync).");return"ok"});
   return gapi("GET","https://www.googleapis.com/drive/v3/files/"+f.id+"?alt=media").then(function(p){
    if(!p||!p.data)return drvPush(f.id,Math.max(1,(p&&p.rev||0)+1)).then(function(){gLog("Google's copy was empty, so this device's data was uploaded.");return"ok"});
-   var R=p.rev||0,L=c.fileId===f.id?c.lastRev:0,D=gdirty();
+   var R=p.rev||0,L=c.fileId===f.id?c.lastRev:0,D=gdirty(),gt=svGT(p.data),lt=svGT(S),ask=function(){GC.conf={fileId:f.id,rev:R,p:p};return"conflict"};
+   /* never let an older game replace a newer one, in either direction, without asking */
+   if(gt!==null&&lt!==null&&((R>L&&!D&&lt>gt+0.01)||((R<L||(R===L&&D))&&gt>lt+0.01)))return ask();
    if(R===L){if(!D){gLog("Devices already match.");return"ok"}return drvPush(f.id,R+1).then(function(){gLog("Sent this device's changes to Google.");return"ok"})}
    if(R>L&&!D){drvAdopt(p,R,f.id);gLog("Loaded newer data from Google"+(p.savedAt?" (saved "+new Date(p.savedAt).toLocaleString()+")":"")+".");return"ok"}
    if(R<L)return drvPush(f.id,L+1).then(function(){gLog("Sent this device's data to Google.");return"ok"});
-   GC.conf={fileId:f.id,rev:R,p:p};return"conflict"})})}
+   return ask()})})}
 /* ---- Google Doc <-> location notes ---- */
 function gnk(s){var k=String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"");return k==="deathhouse"?"durstmanor":/^madmage[1-5]$/.test(k)?"madmage":k}
 function gtrim(s){return String(s||"").replace(/\r/g,"").replace(/\s+$/,"")}
@@ -5704,7 +5709,7 @@ function gsDraw1(){
  h+='<div style="margin-top:10px"><button class="pri" data-gs="sync"'+(GC.busy?" disabled":"")+'>'+(GC.busy?"Syncing...":"Sync now")+'</button></div><label class="chk" style="margin-top:10px"><input type="checkbox" class="yn" data-gsc="auto"'+(c.autoStart?" checked":"")+'><span>Sync when the app opens</span></label><div class="mute">Runs quietly a moment after the app starts. If Google needs you to sign in again, it stops and leaves the Sync button for you.'+(GC.autoErr?' <b>Last automatic sync: '+esc(GC.autoErr)+'</b>':'')+'</div></div>';
  if(GC.err)h+='<div class="card gserr"><b>Problem</b><div>'+esc(GC.err)+'</div></div>';
  if(GC.log.length)h+='<div class="card"><ul class="gslog">'+GC.log.map(function(x){return'<li>'+esc(x)+'</li>'}).join("")+'</ul></div>';
- if(GC.conf){var p=GC.conf.p;h+='<div class="card gsw"><h3>Two versions to choose from</h3><p>Google holds a version saved'+(p.savedAt?" "+esc(new Date(p.savedAt).toLocaleString()):"")+' from another device, and this device also has newer changes. Pick which one to keep. The other is saved as a backup on this device.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-gs="keeplocal">Keep this device\'s version</button><button data-gs="usegoogle">Use the version from Google</button></div></div>'}
+ if(GC.conf){var p=GC.conf.p;h+='<div class="card gsw"><h3>Two versions to choose from</h3><p>Google holds a version saved'+(p.savedAt?" "+esc(new Date(p.savedAt).toLocaleString()):"")+', and it does not match the game on this device. Pick which one to keep. The other goes into Auto-saves on this device.</p><p><b>This device:</b> '+esc(svWhen(S))+(svAhead(S,p.data)>0?' <b>(further on)</b>':'')+'<br><b>Google:</b> '+esc(svWhen(p.data))+(svAhead(S,p.data)<0?' <b>(further on)</b>':'')+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-gs="keeplocal">Keep this device\'s version</button><button data-gs="usegoogle">Use the version from Google</button></div></div>'}
  if(GC.dconf&&GC.dconf.length){h+='<div class="card gsw"><h3>Notes changed in both places</h3><p class="mute">For each location below, choose which version to keep, then press Apply.</p>'+GC.dconf.map(function(x,i){var r=GC.res[x.name]||"";return'<div class="gsc"><b>'+esc(x.name)+'</b><div class="gsc2"><div><div class="mute">In the app</div><pre class="sbx">'+esc(rtPlain(x.app)||"(empty)")+'</pre><button class="'+(r==="app"?"pri":"")+'" data-gs="res" data-n="'+i+'" data-v="app">Keep app version</button></div><div><div class="mute">In the doc</div><pre class="sbx">'+esc(rtPlain(x.doc)||"(empty)")+'</pre><button class="'+(r==="doc"?"pri":"")+'" data-gs="res" data-n="'+i+'" data-v="doc">Keep doc version</button></div></div></div>'}).join("")+'<div><button class="pri" data-gs="apply"'+(GC.busy?" disabled":"")+'>Apply choices</button></div></div>'}
  if(GC.heads&&GC.heads.length){h+='<div class="card gsw"><h3>New headings in the doc</h3><p class="mute">These are not locations in the app yet.</p>'+GC.heads.map(function(x,i){return'<div class="row" style="margin:6px 0"><span style="flex:1">'+esc(x.name)+'</span><button class="pri" data-gs="addhead" data-n="'+i+'">Add as location</button><button data-gs="ignorehead" data-n="'+i+'">Ignore</button></div>'}).join("")+'</div>'}
  h+='<details class="card"><summary>Settings</summary><label class="f">Google client ID<input data-gsf="clientId" value="'+esc(c.clientId)+'"></label><label class="f">NPCs folder ID or link (each NPC syncs with the doc of the same name)<input data-gsf="npcFolder" value="'+esc(c.npcFolder)+'"></label><label class="f">Locations folder ID or link (each location syncs with the doc of the same name in this folder)<input data-gsf="locFolder" value="'+esc(c.locFolder)+'"></label><label class="f">Cloud scanning key (Google Cloud Vision, kept on this device only)<input type="password" data-vkey="1" autocomplete="off" value="'+esc(scKey())+'" placeholder="Leave empty to use the offline reader"></label><label class="chk" style="margin-top:10px"><input type="checkbox" class="yn" data-gsc="mapsDl"'+(c.mapsDl?" checked":"")+'><span>Refresh map pictures from the Google Doc when syncing (off: maps stay on this device and Sync never changes them)</span></label><label class="chk" style="margin-top:10px"><input type="checkbox" class="yn" data-gsc="maps"'+(c.maps?" checked":"")+'><span>Allow map pictures (asks Google for one extra permission, to read the doc\'s pictures)</span></label><div style="margin-top:8px"><button data-gs="maptest">Test map download</button> <span class="mute">Shows why maps may not be saved.</span></div><div style="margin-top:8px"><button data-gs="update">Get the latest app version</button> <span class="mute">Reloads the app from the internet. Your data is kept.</span></div><div style="margin-top:8px"><button data-gs="signout">Forget sign-in on this device</button></div></details></div>';
@@ -5721,8 +5726,8 @@ function gsDraw1(){
   else if(a==="sync"){gRun()}
   else if(a==="apply"){gRun()}
   else if(a==="res"){var x=GC.dconf[n];if(x){GC.res[x.name]=b.dataset.v;gsDraw()}}
-  else if(a==="keeplocal"&&GC.conf&&!GC.busy){var cf=GC.conf;GC.busy=true;try{localStorage.setItem("cos-conflict-google",JSON.stringify(cf.p))}catch(x2){}GC.conf=null;drvPush(cf.fileId,cf.rev+1).then(function(){GC.busy=false;gLog("Kept this device's version.");gRun()},function(er){GC.busy=false;GC.err=docHint(er);gsDraw()})}
-  else if(a==="usegoogle"&&GC.conf&&!GC.busy){var cg=GC.conf;try{localStorage.setItem("cos-conflict-local",JSON.stringify(S))}catch(x3){}GC.conf=null;drvAdopt(cg.p,cg.rev,cg.fileId);gLog("Loaded Google's version.");gRun()}
+  else if(a==="keeplocal"&&GC.conf&&!GC.busy){var cf=GC.conf;GC.busy=true;svStore("Google\u2019s copy, not chosen",cf.p.data);GC.conf=null;drvPush(cf.fileId,cf.rev+1).then(function(){GC.busy=false;gLog("Kept this device's version.");gRun()},function(er){GC.busy=false;GC.err=docHint(er);gsDraw()})}
+  else if(a==="usegoogle"&&GC.conf&&!GC.busy){var cg=GC.conf;GC.conf=null;drvAdopt(cg.p,cg.rev,cg.fileId);gLog("Loaded Google's version.");gRun()}
   else if(a==="addhead"){var hd=GC.heads[n];if(hd&&!LOCS.some(function(q){return gnk(q)===gnk(hd.name)})){LOCS.push(hd.name);S.locations.push({name:hd.name,status:"Not visited",notes:hd.text});(S.gdocBase2||(S.gdocBase2={}))[hd.name]=hd.text;save();GC.heads.splice(n,1);render();gsDraw()}}
   else if(a==="ignorehead"){var hi=GC.heads[n];if(hi){var ig=gcfg().ignored.slice();ig.push(gnk(hi.name));gset({ignored:ig});GC.heads.splice(n,1);gsDraw()}}
   else if(a==="maptest"){mpDiag().then(function(){gsDraw()},function(e){gLog("Map test failed: "+(e&&e.message));gsDraw()})}
@@ -9412,7 +9417,7 @@ _pspInj=pcSpeed;pcSpeed=function(m){var v=_pspInj(m);if(v===null||v===undefined)
 function tmStore(){clearTimeout(TSM.t);TSM.t=setTimeout(function(){try{var T=SBX.on&&SBX.real?SBX.real:S;localStorage.setItem("cos-test-S",JSON.stringify(T))}catch(e){}},400)}
 var _saveTm=save;save=function(){if(TSM.on){try{crSweep()}catch(e){}tmStore();return}return _saveTm.apply(this,arguments)};
 function tmReset(){ui.crK=null;ui.crG=null;ui.crH=null;ui.crS=null;ui.crP=null;ui.crRes=null;ui.crU=null;ui.crHvOv=null;ui.cn=[]}
-function tmEnter(){if(TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;try{clearTimeout(timer);localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+function tmEnter(){if(TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;clearTimeout(timer);keyWrite(true);
  TSM.real=S;S=JSON.parse(JSON.stringify(S));TSM.on=true;try{localStorage.setItem("cos-test-S",JSON.stringify(S));localStorage.setItem("cos-test-on","1")}catch(e){}
  tmReset();try{spInit()}catch(e){}render()}
 function tmLeave(){if(!TSM.on)return;if(SBX.on)sbLeave();SBX.keep=null;clearTimeout(TSM.t);S=TSM.real;TSM.real=null;TSM.on=false;TSM.arm=0;
@@ -9610,6 +9615,54 @@ var _clBtnsWs=clBtns;clBtns=function(c){var h=_clBtnsWs.apply(this,arguments);if
  return h.replace(/<button class="pri([^"]*)" data-cl="hit" data-id="([^"]*)" data-i="(\d+)"/g,function(all,cls,id,i){var x=a[+i],off=x?wsAtkOff(c,x.n):"";return off?'<button class="pri'+cls+' used" disabled title="'+esc(off)+'" data-cl="hit" data-id="'+id+'" data-i="'+i+'"':all})};
 try{render()}catch(e){}
 /*BACKTAP-END*/
+/*SAVE-START*/
+/* v1.836 Auto-saves: a full copy of the game every 15 minutes, and before anything replaces the game. Kept in IndexedDB (cos-saves:
+   m = details, d = the game as text), away from the main save's space. Newest 48 kept, then one a day for 14 days. */
+var SVMS=900000,SVDB=null;
+function svDb(){return SVDB||(SVDB=new Promise(function(ok,no){try{var q=indexedDB.open("cos-saves",1);q.onupgradeneeded=function(){q.result.createObjectStore("m",{keyPath:"id"});q.result.createObjectStore("d")};q.onsuccess=function(){ok(q.result)};q.onerror=function(){SVDB=null;no(q.error)}}catch(e){SVDB=null;no(e)}}))}
+function svTx(mode,fn){return svDb().then(function(db){return new Promise(function(ok,no){var t=db.transaction(["m","d"],mode),r=fn(t.objectStore("m"),t.objectStore("d"));t.oncomplete=function(){ok(r&&r.result)};t.onerror=t.onabort=function(){no(t.error||new Error("Could not save"))}})})}
+function svHash(t){var h=5381,i;for(i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))|0;return t.length+":"+h}
+function svGT(g){return g&&isFinite(parseFloat(g.day))&&isFinite(parseFloat(g.hour))?(parseFloat(g.day)-1)*24+parseFloat(g.hour):null}
+function svAhead(a,b){var x=svGT(a),y=svGT(b);return x===null||y===null||Math.abs(x-y)<=0.01?0:x-y}
+function svWhen(g){return"Day "+((g&&g.day)||1)+", "+tvClock(parseFloat(g&&g.hour)||0)+" in the game"}
+function svAll(){return svTx("readonly",function(m){return m.getAll()}).then(function(a){return(a||[]).sort(function(x,y){return y.at-x.at||(y.id<x.id?-1:1)})})}
+function svPrune(max){return svAll().then(function(a){var days={},n=0,del=[];a.forEach(function(x,i){if(i<max)return;var d=new Date(x.at).toDateString();if(!days[d]&&n<14){days[d]=1;n++;return}del.push(x.id)});if(del.length)return svTx("readwrite",function(m,d){del.forEach(function(i){m.delete(i);d.delete(i)})})})}
+/* kind is shown in the list; without g the current real game is saved. Skipped when it is the same as the last one saved. */
+function svStore(kind,g){var raw,o=g||(TSM.on?TSM.real:SBX.on?SBX.real:S);try{raw=JSON.stringify(o)}catch(e){return Promise.resolve(false)}
+ var h=svHash(raw);if(!g&&h===SV.h)return Promise.resolve(false);if(!g)SV.h=h;
+ var at=Date.now(),rec={id:at+"-"+uid(),at:at,k:kind,h:h,day:o.day||1,hour:o.hour||0,p:(o.party||[]).map(function(m){return m.name||"Adventurer"}).join(", "),v:APPLABEL,n:raw.length},put=function(){return svTx("readwrite",function(m,d){m.put(rec);d.put(raw,rec.id)})};
+ return put().catch(function(){return svPrune(12).then(put)}).then(function(){SV.err="";if(!g)SV.at=at;return svPrune(48).then(function(){return true},function(){return true})},function(e){SV.err="The last auto-save failed: "+(e&&e.message||e);if(!g)SV.h="";return false})}
+function svTick(){if(TSM.on||SBX.on||Date.now()-SV.at<SVMS)return;SV.at=Date.now();svStore("Auto-save")}
+/* another window saved a newer game: use it here */
+function svTake(raw){try{var n=norm(JSON.parse(raw));clearTimeout(timer);SV.pend=false;SV.raw=raw;if(TSM.on)TSM.real=n;else if(SBX.on)SBX.real=n;else{S=n;spInit();render()}}catch(e){}}
+function svCheck(){try{var c=localStorage.getItem(KEY);if(c&&c!==SV.raw)svTake(c)}catch(e){}}
+window.addEventListener("storage",function(e){if(e.key===KEY&&e.newValue&&!document.hasFocus())svTake(e.newValue)});
+window.addEventListener("focus",svCheck);
+function svFlush(){if(SV.pend&&!TSM.on&&!SBX.on){clearTimeout(timer);keyWrite()}}
+document.addEventListener("visibilitychange",function(){if(document.hidden)svFlush();else svCheck()});
+window.addEventListener("pagehide",svFlush);
+/* the main save failed, usually because the browser's space is full */
+function svFail(){SV.bad=true;if(Date.now()-SV.failAt>60000){SV.failAt=Date.now();svStore("Saved because the main save failed")}
+ var el=document.getElementById("svbad");if(!el){el=document.createElement("div");el.id="svbad";el.setAttribute("role","alert");el.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99998;background:#a3202f;color:#fff;padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-weight:600";el.innerHTML='<span style="flex:1;min-width:220px">Your game is not being saved on this device. Its storage may be full. Create a backup now, before you close or reload the app.</span><button data-a="backup">Create backup</button>';document.body.appendChild(el)}}
+function svGood(){if(!SV.bad)return;SV.bad=false;var el=document.getElementById("svbad");if(el)el.remove()}
+function svTime(t){return new Date(t).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function svDraw(){return svAll().catch(function(e){SV.err="Auto-saves can't be read in this browser.";return[]}).then(function(L){var el=clOv("svov"),sc=el.querySelector("[data-svl]"),y=sc?sc.scrollTop:0,off=TSM.on||SBX.on;
+ el.style.cssText="display:flex;position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:12px";
+ el.innerHTML='<div class="clbox wide" role="dialog" aria-label="Auto-saves"><div class="atkh"><b>Auto-saves</b></div><div class="mute">The whole game is saved here every 15 minutes while the app is open and something has changed, and before a sync or a restore replaces it. The newest 48 are kept, then one a day for two weeks. They stay on this device, so still use Create backup now and then.</div>'+(SV.err?'<div style="color:var(--acct)">'+esc(SV.err)+'</div>':'')+(off?'<div class="mute"><b>Leave '+(TSM.on?"testing mode":"the sandbox")+' to restore one.</b></div>':'')+
+ '<div data-svl style="max-height:52vh;overflow:auto;margin-top:6px">'+(L.length?L.map(function(x){return'<div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:210px"><b>'+esc(svTime(x.at))+'</b> <span class="mute">'+esc(x.k)+'</span><div class="mute">'+esc(svWhen(x))+(x.p?". "+esc(x.p):"")+'</div></div><button data-sv="file" data-i="'+esc(x.id)+'">Save as file</button><button data-sv="rest" data-i="'+esc(x.id)+'"'+(off?" disabled":"")+' class="'+(SV.sure===x.id?"pri":"")+'">'+(SV.sure===x.id?"Tap again to restore":"Restore")+'</button></div>'}).join(""):'<div class="mute" style="padding:8px 0">No auto-saves yet.</div>')+'</div><div class="clfoot"><button data-sv="now">Save one now</button><button class="pri" data-sv="close">Close</button></div></div>';
+ var n=el.querySelector("[data-svl]");if(n)n.scrollTop=y})}
+function svGet(id){return svTx("readonly",function(m,d){return d.get(id)}).then(function(r){if(!r)throw new Error("That auto-save is gone.");return r})}
+function svRestore(id){if(TSM.on||SBX.on)return Promise.resolve();return svGet(id).then(function(r){var n=norm(JSON.parse(r));return svStore("Before restoring an auto-save").then(function(){S=n;spInit();save();clHide("svov");render();clTurnToast("Restored: "+svWhen(S))})})}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sv]");if(!b)return;var a=b.dataset.sv,i=b.dataset.i,oops=function(x){SV.err=String(x&&x.message||x);svDraw()};
+ if(a==="list"){SV.sure="";svDraw()}else if(a==="close"){SV.sure="";clHide("svov")}
+ else if(a==="now")svStore("Saved by you").then(function(ok){if(!ok&&!SV.err)clTurnToast("Nothing has changed since the last auto-save.");svDraw()});
+ else if(a==="rest"){if(SV.sure!==i){SV.sure=i;svDraw()}else{SV.sure="";svRestore(i).catch(oops)}}
+ else if(a==="file")svGet(i).then(function(r){var u=URL.createObjectURL(new Blob([r],{type:"application/json"})),n=document.createElement("a"),d=new Date(parseInt(i,10)),z=function(v){return(v<10?"0":"")+v};n.href=u;n.download="strahd-organiser-backup-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())+".json";document.body.appendChild(n);n.click();setTimeout(function(){n.remove();URL.revokeObjectURL(u)},500)}).catch(oops)});
+/* start: move copies set aside by older versions out of the main save's space, then carry on from the last auto-save */
+svAll().then(function(L){var f=L.filter(function(x){return/^(Auto-save|Before|Saved)/.test(x.k)})[0];if(f&&!SV.at){SV.at=f.at;SV.h=f.h}},function(){}).then(function(){
+ [["cos-conflict-local","This device\u2019s copy, set aside by an earlier sync"],["cos-conflict-google","Google\u2019s copy, set aside by an earlier sync"]].forEach(function(c){try{var r=localStorage.getItem(c[0]);if(!r)return;var o=JSON.parse(r);svStore(c[1],o&&o.data||o).then(function(ok){if(ok)localStorage.removeItem(c[0])})}catch(e){}});
+ svTick();setInterval(function(){try{svTick()}catch(e){}},30000)});
+/*SAVE-END*/
 </script>
 <script>
 if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}

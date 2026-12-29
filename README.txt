@@ -166,3 +166,7 @@ They fight on the party's side and don't count towards the difficulty. Any statb
 NEW: Clock and food timers on the phones (v1.834)
 The phone app shows the Barovian clock at the top of every tab, and a countdown on every item that spoils in the Inventory tab.
 The phones follow the clock while the dashboard is open and online. Stopping the clock on the dashboard shows Paused on the phones.
+
+NEW: Auto-saves (v1.836)
+Every 15 minutes the whole game is saved on the device, and again before a sync or a restore replaces it. Open Dashboard > Auto-saves to restore one or save it as a file.
+They stay on that device only, so still use "Create backup" now and then. If Sync asks which game to keep, it shows the game day of each.
