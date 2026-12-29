@@ -154,3 +154,7 @@ Phone inventory (v1.762): the phone app (companion.html) has an Inventory tab fo
 Crafting (v1.800): turn Alchemy and/or Cooking on from the Crafting card on the dashboard. A Crafting tab appears (Gather, Harvest, Cook, Brew, Prep, Stock, Crew, Camp) based on the Barovian Alchemy and Cooking field guides. Ingredients and reagents are ordinary inventory items with a date added; they spoil by the guides' shelf lives (use a cool stash for 3 days of fresh food). The DM types the players' rolls or taps Auto-roll; results go to the finder or any inventory you pick, and every job offers to move the clock. Turning a toggle off hides the screens and keeps all items. The phone shows spoil times and active buffs (upload companion.html with index.html and sw.js).
 
 Attacking a friendly (v1.825): in the attack windows, creatures on the same side are greyed out below the targets. Double tap one to unlock it for that attack, for example when someone is mind controlled.
+
+NEW: Vasili as an ally (v1.826)
+"Add Vasili" in the encounter adds Vasili von Holtz on the party's side, with stats that follow the party's average level.
+"DM notes" on his card shows what he is hiding; keep it off when players can see the tablet.
