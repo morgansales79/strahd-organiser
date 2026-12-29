@@ -27,7 +27,7 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  // planner
  await p.evaluate(()=>{const c=S.combatants.find(c=>c.ally);c.hp="14";render()});await p.click('[data-a="essave"]');
  await p.selectOption('#esov select','ally:Ismark Kolyanovich');await p.click('#esov [data-a="esadd"]');
- ok(await p.locator('#esov .pill:has-text("Ally")').count()===2,'plan keeps Ireena and takes Ismark as allies');
+ ok(await p.locator('#esov .g2 > :first-child .pill:has-text("Ally")').count()===2,'plan keeps Ireena and takes Ismark as allies');
  const pl=await p.evaluate(()=>{const n=norm(JSON.parse(JSON.stringify(S)));return[n.encSets[0].items.filter(i=>i.ally).length,n.combatants.filter(c=>c.ally).length]});ok(pl.join()==='2,1','ally marks survive saving '+pl);
  await p.evaluate(()=>{S.combatants=[]});await p.click('#esov [data-a="esload"]');const r=await c();
  ok(/Ireena Kolyana,14,14,15,true,true/.test(r)&&/Ismark Kolyanovich,58,58,17,true,true/.test(r)&&/Wolf 2,11,11,13,false,false/.test(r),'loading the plan puts everyone on the right side '+r);
