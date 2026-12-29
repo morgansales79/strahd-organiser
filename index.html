@@ -986,7 +986,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=394;var APPLABEL="1.832";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=395;var APPLABEL="1.833";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -9566,9 +9566,14 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
  save();render()});
 /*VAS-END*/
 /*FCE-START*/
-/* v1.829 prepared encounter for the Forest Clearing. Offered once per save (S.esSeedV), so deleting it is final. Kept with the next normal save, so opening the app doesn't mark the device as changed. */
-function fceSeed(){if(S.esSeedV>=1)return;S.esSeedV=1;var nm="Forest Clearing: Vasili and the wolves";if(S.encSets.some(function(x){return x.name===nm}))return;var w=lbAdd("wolf"),v=allyAdd(VASN);if(!w||!v)return;
- S.encSets.unshift({id:uid(),name:nm,notes:"Vasili stands in the middle of the clearing with the wolves circling him, and calls for help. The full scene and his lines are in the Forest Clearing notes once you Sync. Use - and + to change the number of wolves.",items:[{id:uid(),ref:w.id,qty:6,ally:false},{id:uid(),ref:v.id,qty:1,ally:true}]})}
+/* v1.829 prepared encounter for the Forest Clearing; v1.833 (S.esSeedV 2) made it 1 dire wolf and 4 wolves. A save that still holds the first version, 6 wolves, is changed over; a plan the DM has already given a dire wolf is left alone.
+   Done once per save, so deleting it is final. Kept with the next normal save, so opening the app doesn't mark the device as changed. */
+function fceSeed(){if(S.esSeedV>=2)return;S.esSeedV=2;var nm="Forest Clearing: Vasili and the wolves",w=lbAdd("wolf"),d=lbAdd("dire wolf"),v=allyAdd(VASN);if(!w||!d||!v)return;
+ var nt="Vasili stands in the middle of the clearing with the pack circling him, and calls for help. Start two or three of the wolves on Vasili so they don't all rush one character. The full scene and his lines are in the Forest Clearing notes once you Sync. Use - and + to change the number of wolves.",
+  pack=function(){return[{id:uid(),ref:d.id,qty:1,ally:false},{id:uid(),ref:w.id,qty:4,ally:false}]},x=S.encSets.find(function(q){return q.name===nm});
+ if(!x){S.encSets.unshift({id:uid(),name:nm,notes:nt,items:pack().concat([{id:uid(),ref:v.id,qty:1,ally:true}])});return}
+ if(x.items.some(function(i){return i.ref===d.id}))return;
+ x.items=pack().concat(x.items.filter(function(i){return i.ref!==w.id}));if(/^Vasili stands in the middle of the clearing with the wolves circling him/.test(x.notes))x.notes=nt}
 try{fceSeed()}catch(e){}
 /*FCE-END*/
 /*BACKTAP-START*/
