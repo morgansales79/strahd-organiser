@@ -162,3 +162,7 @@ Pick Vasili under Allies in the encounter drop-down. He joins on the party's sid
 NEW: Allies in the encounter drop-down (v1.827)
 The enemy drop-downs (Encounter page and planner) have an Allies group: Ireena, Ismark, Ezmerelda, Vasili and others.
 They fight on the party's side and don't count towards the difficulty. Any statblock you tick as NPC is listed there too.
+
+NEW: Clock and food timers on the phones (v1.834)
+The phone app shows the Barovian clock at the top of every tab, and a countdown on every item that spoils in the Inventory tab.
+The phones follow the clock while the dashboard is open and online. Stopping the clock on the dashboard shows Paused on the phones.

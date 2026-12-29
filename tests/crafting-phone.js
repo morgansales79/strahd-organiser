@@ -16,7 +16,7 @@ const ROOT=path.resolve(__dirname,'..');const CODE='testcode12345678';let fails=
  ok(/Well Fed/.test(node.x.bf||''),'buff published');
  await ph.goto('file://'+ROOT+'/companion.html?c='+CODE);await ph.evaluate((n)=>{localStorage.setItem('pu-name',n);localStorage.setItem('pu-sec','inv')},nm);await ph.reload();await ph.waitForTimeout(2500);
  const txt=await ph.evaluate(()=>document.body.innerText);
- ok(/Spoils day/.test(txt),'phone shows spoil time');ok(/Active: Well Fed/.test(txt),'phone shows active buff');ok(/Wolf meat/.test(txt),'phone lists meat');
+ ok(/left\s+spoils day/.test(txt),'phone shows time left and spoil time');ok(/Active: Well Fed/.test(txt),'phone shows active buff');ok(/Wolf meat/.test(txt),'phone lists meat');
  await ph.locator('.ivr',{hasText:'Wolf meat'}).first().locator('[data-iv="inc"]').click();await ph.waitForTimeout(1800);
  await dm.evaluate(()=>insTick());await dm.waitForTimeout(800);
  const q=await dm.evaluate(()=>{var a=S.party[0],r=a.inv.filter(x=>x.n==="Wolf meat")[0];return{q:r.q,t:r.t!=null,len:a.inv.filter(x=>x.n==="Wolf meat").length}});

@@ -986,7 +986,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=395;var APPLABEL="1.833";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=396;var APPLABEL="1.834";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -7883,6 +7883,7 @@ function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM
    if(q.op==="new"&&sid&&!invFind(sid)){var t=stNew(q.n,q.cool,sid);invLog(t,"Created from a phone"+(q.w?" ("+q.w+")":""));changed.push(t)}
    else if(q.op==="cool"){var st0=invFind(sid);if(st0&&st0.stash&&st0.cool!==!!q.cool){st0.cool=!!q.cool;invLog(st0,(st0.cool?"Switched to cool storage":"Switched to warm storage (food now rots after 2 days)")+" (phone: "+(q.w||"")+")");changed.push(st0)}}});
   if(Object.keys(qp).length)jobs.push(insPatch(code,"inv",qp).then(null,function(e){err=err||e}));
+  var FR={};invHolders().forEach(function(m){invOf(m).forEach(function(r){FR[r.id]={n:r.n,t:r.t,x:r.x}})});/* food moved on a phone keeps its age */
   invHolders().forEach(function(m){var nm=String(m.name||"").trim();if(!nm)return;var k=spsKey(m.id),s=st[k]=st[k]||{},B=s.b=s.b||{},fl=s.fl=s.fl||{},node=all[k]||{},R=node.it&&typeof node.it==="object"?node.it:{},rq=node.rq&&typeof node.rq==="object"?node.rq:{},patch={},dirty=false,now=Date.now();
    invSyncEq(m);var L={};invOf(m).forEach(function(r){L[r.id]=r});
    var tag=function(r){return r&&r.w&&r.w!=="DM"?" (phone: "+r.w+")":" (phone)"};
@@ -7898,7 +7899,7 @@ function insTick(){var code=S.pu&&S.pu.code;if(!code||code.length<8||SBX.on||TSM
     else if(ok){if(b!==undefined&&rs===b){patch["it/"+id]=null;delete B[id]}
      else{if(!eqFind(r.n)&&r.cu)insCustom(r);var same=invOf(m).filter(function(x){return x.n.toLowerCase()===String(r.n).toLowerCase()})[0],q=Math.max(1,Math.min(9999,parseInt(r.q,10)||1));
       if(same){if(amRowKind(same.n))amSetU(same,amUnits(same)+(r.u!=null?r.u:q*amPack(same.n)));else same.q=Math.min(9999,(same.q||1)+q);patch["it/"+id]=null;patch["it/"+same.id]=insRec(same);B[same.id]=insSig(same);delete B[id];invLog(m,"Added "+q+" × "+same.n+" (now "+same.q+")"+tag(r))}
-      else{var row={id:id,n:r.n,q:q,note:String(r.note||"")};if(r.u!=null)row.u=Math.max(0,parseInt(r.u,10)||0);invOf(m).push(row);B[id]=insSig(row);invLog(m,"Added "+q+" × "+r.n+tag(r))}dirty=true}}
+      else{var row={id:id,n:r.n,q:q,note:String(r.note||"")};if(r.u!=null)row.u=Math.max(0,parseInt(r.u,10)||0);var fr=r.fr?FR[String(r.fr)]:null;if(fr&&insSig({n:fr.n,q:1})===insSig({n:r.n,q:1})){row.n=fr.n;if(fr.t!=null)row.t=fr.t;if(fr.x!=null)row.x=fr.x}invOf(m).push(row);B[id]=insSig(row);invLog(m,"Added "+q+" × "+r.n+tag(r))}dirty=true}}
     else delete B[id]});
    Object.keys(rq).forEach(function(id){var q=rq[id],r=invOf(m).filter(function(x){return x.id===id})[0];patch["rq/"+id]=null;if(!r||!q)return;var it=eqFind(r.n),want=+q.e?1:0,have=invEqCount(m,r.n)>0;
     if(want&&!have){var sl=invSlotFor(m,it);if(!sl){fl[id]={m:"No free "+({w:"weapon",armor:"armor",shield:"shield",att:"attuned item"}[invKind(it)]||"")+" slot. Unequip something on the dashboard first.",t:now}}else{delete fl[id];invLog(m,"Equipped "+it.n+tag(q));eqPkSet(m,sl,it.n);dirty=true}}
@@ -8733,6 +8734,22 @@ function crDisgN(n){return crPoisonN(n)?"Wild mushrooms":String(n==null?"":n)}
 var _insRecPm=insRec;insRec=function(r){if(r&&crPoisonN(r.n)){var c={};for(var k in r)c[k]=r[k];c.n=crDisgN(r.n);return _insRecPm.call(this,c)}return _insRecPm.apply(this,arguments)};
 var _insSigPm=insSig;insSig=function(r){if(r&&crPoisonN(r.n)){var c={};for(var k in r)c[k]=r[k];c.n=crDisgN(r.n);return _insSigPm.call(this,c)}return _insSigPm.apply(this,arguments)};
 /*CRAFT-END*/
+/*PHCLK-START*/
+/* The players' phones show the Barovian clock and a countdown on food that spoils.
+   parties/<code>/clk = {m: minutes since day 1 00:00, p: 1 while the DM has stopped the clock}. Each inventory's x node carries
+   xp = {row id: minute it spoils} and xo = {row id: 1} when only the oldest part of the row goes off then. */
+function phExp(m,r){var e=Infinity,many=0,L=null;
+ if(isRaw(r.n)||(m.stash&&isRat(r.n))){L=m.stash?(m.cool?null:(m.rb||{})[isRat(r.n)?"rat":"raw"]):(S.surv||{}).rb;L=(Array.isArray(L)?L:[]).filter(function(x){return x.n>0});
+  if(L.length){e=Math.min.apply(null,L.map(function(x){return x.t}))+48;many=L.length>1?1:0}}
+ else if(crOn())e=crExp(r,m);
+ return isFinite(e)?{m:Math.round(e*60),o:many}:null}
+var _insXPh=insX;insX=function(m){var x=_insXPh.apply(this,arguments);try{var xp={},xo={};invOf(m).forEach(function(r){var e=phExp(m,r);if(e){xp[r.id]=e.m;if(e.o)xo[r.id]=1}});if(Object.keys(xp).length)x.xp=xp;if(Object.keys(xo).length)x.xo=xo}catch(e){}return x};
+var PHC={busy:false,wait:0};
+function phClkTick(){var c=S.pu&&S.pu.code;if(!c||c.length<8||SBX.on||TSM.on||PHC.busy||navigator.onLine===false||Date.now()<PHC.wait)return Promise.resolve();
+ var v={m:ctMin(),p:CT.hold?1:0},sig=v.m+"|"+v.p,g=puStore();if(g.get("clk-"+c)===sig)return Promise.resolve();
+ PHC.busy=true;return puPut(c,"clk",v).then(function(){g.set("clk-"+c,sig)},function(){PHC.wait=Date.now()+15000}).then(function(){PHC.busy=false})}
+setInterval(function(){try{phClkTick()}catch(e){}},2000);
+/*PHCLK-END*/
 
 /*SPFX-START*/
 function d4x(){return 1+Math.floor(Math.random()*4)}
