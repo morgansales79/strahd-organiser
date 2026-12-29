@@ -11,9 +11,9 @@ const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log
  t.forEach(r=>console.log(r.join(' | ')));
  ok(t.every((r,i)=>{const l=r[0],pb=Math.ceil(l/4)+1,d=l>=12?5:l>=4?4:3;return r[1]===12+d&&r[2]===3+7*l&&r[3]===(l>=5?2:1)&&r[9]===r[3]&&r[4]===`Geduld (Ornate Sword) +${d+pb},Cane Strike +${2+pb}`&&r[5]===r[4]+`,Geduld Unleashed +${d+pb},Charming Courtesy (1/Day) DC ${12+pb} WIS`&&r[6]==='Gracious Word'+pb&&r[7]===(l>=3)&&r[8]===(l>=11?2:1)}),'levels 1-20: numbers, buttons and daily uses');
  ok(t.every(r=>!r[10]),'nothing in the open statblock gives him away');
- await setL(5);await p.click('[data-vas="add"]');
+ await setL(5);await p.selectOption('#encsel','ally:'+N);await p.click('#encqty');
  const v=()=>p.evaluate(()=>{const c=S.combatants.find(vasC);return c&&[c.name,c.hp,c.max,c.ac].join()});
- ok(await v()==='Vasili von Holtz,38,38,16'&&await p.locator('[data-vas="add"]').count()===0,'Add Vasili puts him in once at party level '+await v());
+ ok(await v()==='Vasili von Holtz,38,38,16'&&await p.locator('[data-vas="add"]').count()===0&&await p.locator('#encsel option[value="ally:'+N+'"]').count()===0,'picked in the drop-down, no button: puts him in once at party level '+await v());
  ok(await p.evaluate(()=>encDiff()===null),'he does not count towards the difficulty');
  const card=await p.evaluate(()=>{const d=[...document.querySelectorAll('.cb')].find(x=>x.querySelector('[data-vas]'));return d.innerText+d.innerHTML});
  ok(!/necrotic|Strahd|Charming|Unleashed/i.test(card)&&/Ally/.test(card),'his card shows nothing secret');

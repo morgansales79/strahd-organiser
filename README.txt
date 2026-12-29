@@ -156,5 +156,9 @@ Crafting (v1.800): turn Alchemy and/or Cooking on from the Crafting card on the 
 Attacking a friendly (v1.825): in the attack windows, creatures on the same side are greyed out below the targets. Double tap one to unlock it for that attack, for example when someone is mind controlled.
 
 NEW: Vasili as an ally (v1.826)
-"Add Vasili" in the encounter adds Vasili von Holtz on the party's side, with stats that follow the party's average level.
+Pick Vasili under Allies in the encounter drop-down. He joins on the party's side, with stats that follow the party's average level.
 "DM notes" on his card shows what he is hiding; keep it off when players can see the tablet.
+
+NEW: Allies in the encounter drop-down (v1.827)
+The enemy drop-downs (Encounter page and planner) have an Allies group: Ireena, Ismark, Ezmerelda, Vasili and others.
+They fight on the party's side and don't count towards the difficulty. Any statblock you tick as NPC is listed there too.
