@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const path=require('path');
 const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1280,height:900}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(1000);
- const off=await p.evaluate(()=>{S.party=tpMake().slice(0,2);var a=S.party[0];invAdd(a,"Ravenmint",2);var r=a.inv.filter(x=>x.n==="Ravenmint")[0];return{eq:!!eqFind("Ravenmint"),t:r.t,nav:document.getElementById("nav").innerText.indexOf("Crafting")>-1,dash:dash().indexOf("Crafting")>-1}});
+ const off=await p.evaluate(()=>{S.craft.alch=false;S.craft.cook=false;render();S.party=tpMake().slice(0,2);var a=S.party[0];invAdd(a,"Ravenmint",2);var r=a.inv.filter(x=>x.n==="Ravenmint")[0];return{eq:!!eqFind("Ravenmint"),t:r.t,nav:document.getElementById("nav").innerText.indexOf("Crafting")>-1,dash:dash().indexOf("Crafting")>-1}});
  ok(!off.eq&&off.t===undefined&&off.dash===true,'toggle off: no catalogue item, no stamp, dashboard card present');ok(!off.nav,'toggle off: no Crafting tab');
  const on=await p.evaluate(()=>{S.craft.alch=true;S.craft.cook=true;render();var a=S.party[0],st=stNew("Cellar",false);var r1=invAdd(a,"Wolf meat",2);var r2=invAdd(a,"Wolf meat",1);var salt=invAdd(a,"Salt",3);
   var g=invAdd(a,"Vital reagent (Fine)",1);invAdd(st,"Venison",2);
