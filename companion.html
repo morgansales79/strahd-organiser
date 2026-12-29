@@ -168,7 +168,7 @@ function spMake(cfg){
  function keyOf(sp){return sp.custom?null:"s:"+sp.n}
  function curList(){if(Z.pend)return Z.pend.l.slice();var p=Z.node&&Z.node.pr;return p?spArr(p.l).filter(function(k){return typeof k==="string"}):[]}
  function body(sp){var meta=[sp.t,sp.r,sp.c,sp.d].filter(Boolean).map(puEsc).join(" · ");return'<div class="spmeta">'+meta+'</div><div class="sptx sprc">'+spRich(sp.x||"")+(sp.h?spRich("***At higher levels.*** "+sp.h):"")+'</div>'+(sp.cl&&sp.cl.length?'<div class="pumute">'+puEsc(sp.cl.join(", "))+'</div>':'')}
- function tags(sp){return(sp.cc?" · concentration":"")+(sp.rt?" · ritual":"")}
+ function tags(sp){return(sp.cc?" · concentration":"")+(sp.rt?" · ritual":"")+(sp.cn?" · "+sp.cn:"")}
  function row(sp,k,badge){var o=!!Z.open[k];return'<div class="spr"><button class="sph" data-sp="tg" data-k="'+puEsc(k)+'" aria-expanded="'+o+'"><span><b>'+puEsc(sp.n)+'</b><span class="pumute">'+(sp.l?"Level "+sp.l:"Cantrip")+' · '+puEsc(sp.s||"")+puEsc(tags(sp))+'</span></span>'+(badge||"")+'<span class="spar">'+(o?"▲":"▼")+'</span></button>'+(o?'<div class="spb">'+body(sp)+'</div>':'')+'</div>'}
  function listHtml(keys,badgeFn){var by={};keys.forEach(function(k){var sp=find(k);if(sp)(by[sp.l]=by[sp.l]||[]).push([k,sp])});var ls=Object.keys(by).map(Number).sort(function(a,b){return a-b});
   if(!ls.length)return'<div class="pumute">None yet.</div>';
