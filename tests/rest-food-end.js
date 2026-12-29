@@ -1,0 +1,22 @@
+// v1.831: food and water from the Long rest window count when the rest ends
+const {chromium}=require('playwright');const path=require('path');const ROOT=path.resolve(__dirname,'..');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(1000);
+ const run=async(opt)=>{await p.goto('file://'+ROOT+'/index.html');await p.waitForTimeout(700);await p.evaluate(o=>{S.party=tpMake().slice(0,2);S.combatants=[];S.day=5;S.hour=22;ui.cn=[];S.surv={on:true,food:true,water:true,sleep:true,al:{},linked:true};S.craft.alch=S.craft.cook=true;S.craft.camp.ten=!!o.ten;delete S.craft.camp.meal;
+   S.party.forEach(m=>{m.inv=[];m.fedAt=m.drAt=absH()-(o.ago||14);m.restAt=absH()-16;m.lrAt=null;m.exh=o.exh||0;m.hxl=!!o.exh;m.hd=0;m.starv=0;m.thirstLv=0;m.fullF=m.fullW=null});
+   supGive('rat',10,'t');supGive('sk',10,'t');sv().wat=10;if(o.meal)S.craft.camp.meal={ids:S.party.map(m=>m.id),x:1,cook:'x'};window._t0=absH();window._r0=sv().rat;window._w0=sv().wat;restLongOpen()},opt);
+  if(opt.half)await p.evaluate(()=>{document.getElementById('rlhf').value='half';document.getElementById('rlhw').value='half'});
+  if(opt.noclock)await p.evaluate(()=>{document.getElementById('restday').checked=false});
+  if(opt.untick)await p.evaluate(()=>document.querySelectorAll('[data-rlf],[data-rlw]').forEach(x=>{x.checked=false}));
+  await p.click('[data-rs="longgo"]');
+  return p.evaluate(()=>({el:absH()-_t0,fed:S.party.map(m=>m.fedAt-_t0),dr:S.party.map(m=>m.drAt-_t0),rest:S.party.map(m=>m.restAt-_t0),rat:_r0-sv().rat,wat:_w0-sv().wat,wn:svWN(),exh:S.party.map(m=>m.exh),hd:S.party.map(m=>m.hd),cn:(ui.cn||[]).map(x=>x.t+(x.kind||'')+(x.title||'')),ten:S.craft.camp.ten}))};
+ const all=(a,v)=>a.length===2&&a.every(x=>Math.abs(x-v)<1e-6);let r;
+ r=await run({});console.log(JSON.stringify(r));ok(r.el===8&&all(r.fed,8)&&all(r.dr,8),'timers start when the rest ends');ok(r.rat===2&&r.wat===2*r.wn,'one day of food and water each');
+ r=await run({ago:20});ok(all(r.fed,8)&&!r.cn.some(x=>/sveat|svexh/.test(x)),'passing 24 hours during the rest gives no hunger or exhaustion popup');
+ r=await run({exh:2});ok(all(r.exh,1),'full meal at the end still lets the rest remove exhaustion');
+ r=await run({half:true});ok(all(r.fed,8)&&all(r.hd,0.5)&&r.rat===1&&r.wat===r.wn,'half rations');
+ r=await run({noclock:true});ok(r.el===0&&all(r.fed,0)&&r.rat===2,'clock not advanced: counts now');
+ r=await run({untick:true});ok(all(r.fed,-14)&&all(r.dr,-14)&&r.rat===0,'not ticked: nothing eaten');
+ r=await run({ten:true});ok(r.el===10&&all(r.fed,10)&&all(r.dr,10)&&all(r.rest,10)&&!r.ten,'10-hour rest counts at hour 10, once');
+ r=await run({untick:true,meal:true});ok(all(r.fed,8)&&all(r.dr,-14)&&r.rat===0,'camp meal counts at the end of the rest');
+ ok(!errs.length,'no page errors '+errs.join('|'));console.log(fails?fails+' FAILURES':'ALL PASSED');await b.close();process.exit(fails?1:0)})();
