@@ -12,10 +12,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1
 input,select{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px;min-height:46px}
 label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:.85rem}
 .set{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
-#setup:empty{display:none}.clk{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}.clk[hidden]{display:none}.ckd{font-weight:600}.ckt{font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums;margin-left:4px}.ckn{color:var(--mute);font-size:.85rem}.ckp{color:#e0a040;font-size:.8rem;font-weight:700;margin-left:4px}
+#topnav:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}#setup:empty{display:none}.clk{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}.clk[hidden]{display:none}.ckd{font-weight:600}.ckt{font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums;margin-left:4px}.ckn{color:var(--mute);font-size:.85rem}.ckp{color:#e0a040;font-size:.8rem;font-weight:700;margin-left:4px}
 </style></head><body>
 <div class="wrap"><header><h1>Curse of Strahd Companion</h1><button class="who" id="who" hidden></button></header>
-<div class="clk" id="clk" role="group" aria-label="Barovian clock" hidden></div><div id="setup"></div><div class="putabs" id="topnav" hidden><button data-sec="purse">Purse &amp; treasure</button><button data-sec="spells">Spells</button><button data-sec="inv">Inventory</button></div><div id="app-main"></div><div id="sp-main" hidden></div><div id="inv-main" hidden></div><div class="pumute" id="pust" style="text-align:center"></div><div class="pumute" style="text-align:center;font-size:.72rem;opacity:.7">Party Purse 2.0</div></div>
+<div class="clk" id="clk" role="group" aria-label="Barovian clock" hidden></div><div id="setup"></div><div class="putabs" id="topnav" hidden><button data-sec="purse">Purse &amp; treasure</button><button data-sec="spells">Spells</button><button data-sec="inv">Inventory</button><button data-sec="craft">Crafting</button></div><div id="app-main"></div><div id="sp-main" hidden></div><div id="inv-main" hidden></div><div id="crf-main" hidden></div><div class="pumute" id="pust" style="text-align:center"></div><div class="pumute" style="text-align:center;font-size:.72rem;opacity:.7">Party Purse 2.0</div></div>
 <script>
 /* ===== PURSE CORE (shared by the organiser and the phone app) ===== */
 var PU_DB="https://strahd-companion-default-rtdb.europe-west1.firebasedatabase.app";
@@ -394,7 +394,62 @@ function ivMake(cfg){
   else if(t.id==="ivmvto"&&Z.mv){Z.mv.to=t.value}else if(t.id==="ivmvq"&&Z.mv){Z.mv.q=parseInt(t.value,10)||1}}
  document.addEventListener("click",click);document.addEventListener("input",inp);document.addEventListener("change",inp);
  window.addEventListener("online",function(){flush()});
- return{Z:Z,draw:draw,sync:sync,load:load,flush:flush,tick:tick}}
+ /* every character and stash with its rows, for the Crafting tab */
+ function every(){return Z.all?chars().map(function(c){return{k:c.k,n:c.n,st:c.st,rows:items(c.k).map(function(r){r.at=+obj(obj(node(c.k).x).xp)[r.id]||0;r.tm=spoil(c.k,r);return r})}}):null}
+ return{Z:Z,draw:draw,sync:sync,load:load,flush:flush,tick:tick,every:every,info:infoOv}}
+/* ===== CRAFTING (phone app only): recipes, what the party can make now, and the party's ingredients. Read only. ===== */
+var CFCSS='.cftg{display:flex;flex-wrap:wrap;gap:5px}.cftg label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:.84rem;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:var(--field);border-radius:999px;padding:0 8px 0 7px;min-height:44px;cursor:pointer}.cftg label:has(input:checked){border-color:var(--acc2)}'+
+'.cftg input{appearance:none;-webkit-appearance:none;width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;border-radius:50%;border:2px solid var(--mute);background:none;cursor:pointer}.cftg input:checked{border-color:var(--acc2);background:radial-gradient(circle,var(--acc2) 0 45%,transparent 50%)}'+
+'.cfok{color:#6fd08c}.cfno{color:#e0a040}.cfb{font-size:.75rem;border:1px solid currentColor;border-radius:999px;padding:2px 9px;white-space:nowrap}.cfi{border-left:3px solid currentColor;padding-left:10px}.cfi>div{color:var(--text)}.cfi>.pumute{color:var(--mute)}';
+function cfMake(cfg){
+ var Z={d:null,v:"",err:"",f:{a:1,c:1,h:0},tab:"rec",open:{},html:"",busy:false};
+ function g(k){try{return cfg.store.get(k)}catch(e){return null}}function sv(k,v){try{cfg.store.set(k,v)}catch(e){}}function esc(s){return puEsc(s)}
+ function take(n){try{var d=JSON.parse(n.j);if(!d||typeof d!=="object")return false;Z.d=d;Z.v=n.v;return true}catch(e){return false}}
+ function load(){Z.d=null;Z.v="";Z.err="";Z.open={};try{var c=JSON.parse(g("cf")||"null");if(c&&c.c===cfg.code())take(c)}catch(e){}try{var f=JSON.parse(g("cf-f")||"null");if(f)Z.f={a:f.a?1:0,c:f.c?1:0,h:f.h?1:0}}catch(e){}Z.tab=g("cf-tab")==="ing"?"ing":"rec"}
+ /* the short signature is read first, so the full list is only downloaded when it has changed */
+ function sync(){var c=cfg.code();if(Z.busy||c.length<8)return Promise.resolve();Z.busy=true;
+  return puGet(c,"craft/v").then(function(v){if(c!==cfg.code())return;Z.err="";if(!v){Z.d=null;Z.v="";Z.none=1;return}Z.none=0;if(v===Z.v&&Z.d)return;return puGet(c,"craft").then(function(n){if(c===cfg.code()&&n&&n.j&&take(n))sv("cf",JSON.stringify({c:c,v:n.v,j:n.j}))})})
+   .then(null,function(e){Z.err=e&&e.message==="denied"?"The database refused access to the recipes. Your DM needs to check the Firebase rules cover everything under the party code.":"Can’t reach the database right now."}).then(function(){Z.busy=false;refresh()})}
+ function show(k){return!!(Z.d&&Z.d[k]&&Z.f[k])}
+ function stock(){var inv=cfg.inv(),T={},now=cfg.clock()&&cfg.clock().m,out=[];if(!inv)return null;(Z.d.t||[]).forEach(function(t){T[t.n]=t});
+  inv.forEach(function(h){h.rows.forEach(function(r){var t=T[String(r.n).trim().toLowerCase()];if(t&&!(r.at&&now!=null&&r.at<=now))out.push({t:t,r:r,h:h.n})})});return out}
+ function fits(t,q){var y=q[0],gr=q[1];if(t.a==="R"||t.a==="Q"||t.a==="F"){if(t.y===y&&(gr==="any"||t.g===gr)&&(!q[3]||String(t.s||"").indexOf(q[3])>-1))return true}return y==="Herbs"&&t.a==="R"&&t.h===gr&&!q[3]}
+ function plan(x,st){var used={};return x.i.map(function(q){var left=q[2],from=[];st.forEach(function(o){if(left<=0||!fits(o.t,q))return;var id=o.h+"|"+o.r.id,n=Math.min(left,o.r.q-(used[id]||0));if(n<=0)return;used[id]=(used[id]||0)+n;left-=n;from.push(n+" × "+o.r.n+" ("+o.h+")")});return{q:q,miss:left,from:from}})}
+ function kit(x){var w=Z.d.w||{};if(x.k==="a")return{n:x.hg?"alchemist’s supplies or a herbalism kit":"alchemist’s supplies",w:(w.alch||[]).concat(x.hg?(w.herb||[]).filter(function(n){return(w.alch||[]).indexOf(n)<0}):[])};
+  return{n:x.kt==="brew"?"brewer’s supplies":x.kt==="herb"?"a herbalism kit":"cook’s utensils",w:w[x.kt]||[]}}
+ /* same rule as the DM's app: without the right tools, only recipes with Common ingredients can be brewed */
+ function blocked(x){return x.k==="a"&&!kit(x).w.length&&x.i.some(function(q){return q[1]!=="Common"})}
+ function ing(q){var y=q[0],f=/^(Meat|Fish|Produce|Herbs)$/.test(y),nm=f?y.toLowerCase():y+(/^(Arcane|Holy|Wild)$/.test(y)?" quintessence":" reagent");return q[2]+" × "+(q[1]==="any"?"any":q[1])+" "+nm+(q[3]?" from a "+q[3]:"")}
+ function keep(h){return h%24?h+" hours":h>=720?Math.round(h/720)+" month"+(h>=1440?"s":""):h/24+" days"}
+ function recs(st){var L=Z.d.r.filter(function(x){return show(x.k)}).map(function(x){var p=st?plan(x,st):null,m=p?p.filter(function(o){return o.miss>0}).length:-1;return{x:x,p:p,m:m,bl:blocked(x)}});
+  if(Z.f.h)L=L.filter(function(o){return o.m===0&&!o.bl});return L}
+ function recRow(o,st){var x=o.x,k=x.k+":"+x.n,op=!!Z.open[k],K=kit(x),b=o.m<0?"":o.m===0?(o.bl?'<span class="cfb cfno">Needs tools</span>':'<span class="cfb cfok">Have ingredients</span>'):'<span class="cfb pumute">Missing '+(x.i.length>1?o.m+" of "+x.i.length:"ingredients")+'</span>';
+  var h='<div class="spr"><button class="sph" data-cf="tg" data-k="'+esc(k)+'" aria-expanded="'+op+'"><span><b>'+esc(x.n)+'</b><span class="pumute">'+esc(x.i.map(ing).join(", "))+'</span></span>'+b+'<span class="spar">'+(op?"▲":"▼")+'</span></button>';
+  if(op){var box=x.b&&st?st.some(function(s){return s.t.a==="C"&&s.t.n===x.b.toLowerCase()}):false;
+   h+='<div class="spb"><div>'+esc(x.e)+'.</div>'+(o.p||x.i.map(function(q){return{q:q,miss:-1,from:[]}})).map(function(p){return'<div class="cfi '+(p.miss<0?"pumute":p.miss?"cfno":"cfok")+'"><div>'+esc(ing(p.q))+'</div>'+(p.miss<0?'':'<div class="pumute">'+(p.miss?'Missing '+p.miss+(p.from.length?'. Have: ':''):'Have: ')+esc(p.from.join(", "))+'</div>')+'</div>'}).join("")+
+    (x.b?'<div class="pumute">Container: '+esc(x.b.toLowerCase())+(st?(box?' (the party has one)':' <span class="cfno">(none carried, ask your DM)</span>'):'')+'</div>':'')+
+    '<div class="pumute">'+(x.dc?'DC '+x.dc+' · '+x.st+' stage'+(x.st>1?'s':'')+', about '+x.st+' hour'+(x.st>1?'s':''):'No check · 10 minutes at a fire')+(x.mk?' · makes '+x.mk:'')+(x.kp?' · keeps '+keep(x.kp):'')+(x.v?' · worth '+esc(x.v):'')+'</div>'+
+    '<div class="pumute">Uses '+K.n+(x.mo?', or a mess kit with disadvantage':'')+(x.kn?', in a proper kitchen':'')+'. '+(K.w.length?'Proficient: '+esc(K.w.join(", "))+'.':o.bl?'<span class="cfno">Nobody in the party is proficient, and improvised tools can only brew Common recipes.</span>':'Nobody in the party is proficient.')+'</div></div>'}
+  return h+'</div>'}
+ function recHtml(st){if(Z.f.h&&!st)return'<div class="spcard"><div class="pumute">Loading inventories…</div></div>';var L=recs(st),G=[],by={};L.forEach(function(o){if(!by[o.x.g]){by[o.x.g]=[];G.push(o.x.g)}by[o.x.g].push(o)});
+  if(!L.length)return'<div class="spcard"><div class="pumute">The party doesn’t have the ingredients for any of these recipes right now. Turn off “Have ingredients” to see them all.</div></div>';
+  return'<div class="pumute">'+L.length+' recipe'+(L.length===1?'':'s')+(Z.f.h?' the party can make now':'')+'. Tap one for details.</div>'+G.map(function(n){return'<div class="spcard"><h3>'+esc(n)+' <span>'+(by[n][0].x.k==="a"?"Alchemy":"Cooking")+'</span></h3><div>'+by[n].map(function(o){return recRow(o,st)}).join("")+'</div></div>'}).join("")}
+ function ingHtml(st){if(!st)return'<div class="spcard"><div class="pumute">Loading inventories…</div></div>';
+  var a=show("a"),c=show("c"),G=[["Reagents",function(t){return(t.a==="R"||t.a==="Q")&&(a||(c&&t.h))}],["Cooking ingredients",function(t){return(t.a==="F"||t.a==="S")&&c}],["Containers",function(t){return t.a==="C"&&a}],["Crafted items",function(t){return t.a==="X"&&show(t.k)}]];
+  var h=G.map(function(x){var L=st.filter(function(o){return x[1](o.t)}).sort(function(p,q){return p.r.n.localeCompare(q.r.n)||p.h.localeCompare(q.h)});if(!L.length)return"";
+   return'<div class="spcard"><h3>'+x[0]+'</h3><div>'+L.map(function(o){var t=o.t,m=[t.a==="R"?t.y+" reagent":t.a==="Q"?t.y+" quintessence":t.a==="F"?t.y:"",t.g&&t.a!=="S"?t.g:"",t.h?"also a cooking herb":""].filter(Boolean).join(" · ");return'<div class="ivr"><div class="ivnm"><b>'+esc(o.r.n)+' × '+o.r.q+'</b><button class="ivi" data-cf="info" data-n="'+esc(o.r.n)+'" aria-label="About '+esc(o.r.n)+'">i</button></div><div class="ivst">'+esc((m?m+" · ":"")+"held by "+o.h)+'</div>'+o.r.tm+'</div>'}).join("")+'</div></div>'}).join("");
+  return h||'<div class="spcard"><div class="pumute">The party has no crafting ingredients or crafted items yet.</div></div>'}
+ function html(){var d=Z.d;
+  if(!d)return'<div class="spcard">'+(Z.err?'<div class="pubad">'+esc(Z.err)+'</div>':'<div class="pumute">'+(Z.none?'Your DM’s dashboard has not shared the recipes yet. They appear here once the dashboard app has been opened with this party.':'Loading recipes…')+'</div>')+'</div>';
+  if(!d.a&&!d.c)return'<div class="spcard"><h3>Crafting</h3><div class="pumute">Your DM has crafting turned off.</div></div>';
+  var st=stock(),tg=function(k,l){return'<label><input type="checkbox" data-cff="'+k+'"'+(Z.f[k]?" checked":"")+'>'+l+'</label>'};
+  return'<div class="ivw"><div class="sptabs"><button data-cf="tab" data-v="rec" class="'+(Z.tab==="rec"?"on":"")+'">Recipes</button><button data-cf="tab" data-v="ing" class="'+(Z.tab==="ing"?"on":"")+'">Ingredients</button></div><div class="cftg" role="group" aria-label="Show">'+(d.c?tg("c","Cooking"):"")+(d.a?tg("a","Alchemy"):"")+(Z.tab==="rec"?tg("h","Have ingredients"):"")+'</div>'+
+   (!show("a")&&!show("c")?'<div class="spcard"><div class="pumute">Turn on '+(d.a&&d.c?'Cooking or Alchemy':d.a?'Alchemy':'Cooking')+' to see something here.</div></div>':Z.tab==="rec"?recHtml(st):ingHtml(st))+(Z.err?'<div class="pumute pubad" style="text-align:center">'+esc(Z.err)+'</div>':'')+'</div>'}
+ function draw(){var el=cfg.el();if(!el)return;var h=html();Z.html=h;el.innerHTML=h}
+ function refresh(){if(!cfg.visible())return;var h=html();if(h===Z.html)return;var ae=document.activeElement,s=ae&&cfg.el().contains(ae)?(ae.dataset.cff?'[data-cff="'+ae.dataset.cff+'"]':ae.dataset.k&&window.CSS&&CSS.escape?'[data-k="'+CSS.escape(ae.dataset.k)+'"]':""):"";draw();if(s){var n=cfg.el().querySelector(s);if(n)n.focus({preventScroll:true})}}
+ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cf]");if(!b)return;var a=b.dataset.cf;if(a==="tab"){Z.tab=b.dataset.v;sv("cf-tab",Z.tab)}else if(a==="tg")Z.open[b.dataset.k]=!Z.open[b.dataset.k];else if(a==="info"){cfg.info(b.dataset.n);return}refresh()});
+ document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.cff;if(!k)return;Z.f[k]=e.target.checked?1:0;sv("cf-f",JSON.stringify(Z.f));refresh()});
+ return{Z:Z,draw:draw,sync:sync,load:load,refresh:refresh}}
 /* ===== BAROVIAN CLOCK (sent by the DM's app) ===== */
 function ckP(n){return(n<10?"0":"")+n}
 function ckHm(m){m=((m%1440)+1440)%1440;return ckP(Math.floor(m/60))+":"+ckP(m%60)}
@@ -403,21 +458,23 @@ function ckLeft(m){m=Math.max(1,Math.round(m));var d=Math.floor(m/1440),h=Math.f
 function ckHtml(c){var t=((c.m%1440)+1440)%1440,night=t>=1140||t<360,d=night?(t>=1140?1800-t:360-t):1140-t;
  return'<div><span class="ckd">Day '+(Math.floor(c.m/1440)+1)+'</span> <b class="ckt">'+ckHm(c.m)+'</b>'+(c.p?' <span class="ckp">Paused</span>':'')+'</div><div class="ckn">'+(night?"&#9790; Daybreak (06:00) in ":"&#9788; Nightfall (19:00) in ")+ckLeft(d)+'</div>'}
 (function(){
-var st=document.createElement("style");st.textContent=PUCSS;document.head.appendChild(st);var st2=document.createElement("style");st2.textContent=SPCSS+IVCSS;document.head.appendChild(st2);
+var st=document.createElement("style");st.textContent=PUCSS;document.head.appendChild(st);var st2=document.createElement("style");st2.textContent=SPCSS+IVCSS+CFCSS;document.head.appendChild(st2);
 function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}function ss(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 var q=new URLSearchParams(location.search),code=(q.get("c")||ls("pu-code")||"").toLowerCase().replace(/[^a-z0-9]/g,""),name=ls("pu-name")||"";
 if(q.get("c")){ss("pu-code",code);try{history.replaceState(null,"",location.pathname)}catch(e){}}
 var app=puMake({store:{get:function(k){return ls("pu-"+k)},set:function(k,v){ss("pu-"+k,v)}},code:function(){return code},who:function(){return name},el:function(){return document.getElementById("app-main")},items:function(){return ITEMS}});
-var sec=ls("pu-sec")==="spells"?"spells":ls("pu-sec")==="inv"?"inv":"purse";
+var sec=ls("pu-sec")==="spells"?"spells":ls("pu-sec")==="inv"?"inv":ls("pu-sec")==="craft"?"craft":"purse";
 var sps=spMake({store:{get:function(k){return ls("pu-"+k)},set:function(k,v){ss("pu-"+k,v)}},code:function(){return code},who:function(){return name},el:function(){return document.getElementById("sp-main")},visible:function(){return sec==="spells"&&!!name&&code.length>=8}});
 var CK=null;try{var ck0=JSON.parse(ls("pu-clk")||"null");if(ck0&&ck0.c===code&&isFinite(ck0.m))CK={m:+ck0.m,p:ck0.p?1:0}}catch(e){}
 function ckDraw(){var el=document.getElementById("clk"),on=!!CK&&!!name&&code.length>=8;el.hidden=!on;if(on)el.innerHTML=ckHtml(CK)}
-function ckSync(){if(code.length<8||!name)return;var c=code;puGet(c,"clk").then(function(j){if(c!==code)return;var n=j&&typeof j==="object"&&typeof j.m==="number"&&isFinite(j.m)?{m:Math.round(j.m),p:j.p?1:0}:null;if(JSON.stringify(n)===JSON.stringify(CK))return;CK=n;ss("pu-clk",n?JSON.stringify({c:c,m:n.m,p:n.p}):"");ckDraw();ivs.tick()},function(){})}
+function ckSync(){if(code.length<8||!name)return;var c=code;puGet(c,"clk").then(function(j){if(c!==code)return;var n=j&&typeof j==="object"&&typeof j.m==="number"&&isFinite(j.m)?{m:Math.round(j.m),p:j.p?1:0}:null;if(JSON.stringify(n)===JSON.stringify(CK))return;CK=n;ss("pu-clk",n?JSON.stringify({c:c,m:n.m,p:n.p}):"");ckDraw();ivs.tick();crs.refresh()},function(){})}
 var ivs=ivMake({clock:function(){return CK},store:{get:function(k){return ls("pu-"+k)},set:function(k,v){ss("pu-"+k,v)}},code:function(){return code},who:function(){return name},el:function(){return document.getElementById("inv-main")},visible:function(){return sec==="inv"&&!!name&&code.length>=8}});
+var crs=cfMake({clock:function(){return CK},inv:function(){return ivs.every()},info:function(n){ivs.info(n)},store:{get:function(k){return ls("pu-"+k)},set:function(k,v){ss("pu-"+k,v)}},code:function(){return code},el:function(){return document.getElementById("crf-main")},visible:function(){return sec==="craft"&&!!name&&code.length>=8}});
+function crSync(){crs.sync();ivs.sync().then(crs.refresh)}
 window.spLoaded=function(){if(sec==="spells"&&name)sps.draw()};window.ivLoaded=function(){if(sec==="inv"&&name)ivs.draw()};
-var setupEl=document.getElementById("setup"),whoEl=document.getElementById("who"),roster=[],topEl=document.getElementById("topnav"),spEl=document.getElementById("sp-main"),ivEl=document.getElementById("inv-main"),purEl=document.getElementById("app-main"),pustEl=document.getElementById("pust");
-function hideMain(){ckDraw();topEl.hidden=true;spEl.hidden=true;ivEl.hidden=true;purEl.innerHTML="";spEl.innerHTML="";ivEl.innerHTML="";pustEl.hidden=true}
-function showSec(){topEl.hidden=false;pustEl.hidden=sec!=="purse";purEl.hidden=sec!=="purse";spEl.hidden=sec!=="spells";ivEl.hidden=sec!=="inv";[].forEach.call(topEl.children,function(b){b.className=b.dataset.sec===sec?"on":""});if(sec==="spells"){sps.draw();sps.sync(true)}else if(sec==="inv"){ivs.draw();ivs.sync(true)}else app.draw()}
+var setupEl=document.getElementById("setup"),whoEl=document.getElementById("who"),roster=[],topEl=document.getElementById("topnav"),spEl=document.getElementById("sp-main"),ivEl=document.getElementById("inv-main"),cfEl=document.getElementById("crf-main"),purEl=document.getElementById("app-main"),pustEl=document.getElementById("pust");
+function hideMain(){ckDraw();topEl.hidden=true;spEl.hidden=true;ivEl.hidden=true;cfEl.hidden=true;cfEl.innerHTML="";purEl.innerHTML="";spEl.innerHTML="";ivEl.innerHTML="";pustEl.hidden=true}
+function showSec(){topEl.hidden=false;pustEl.hidden=sec!=="purse";purEl.hidden=sec!=="purse";spEl.hidden=sec!=="spells";ivEl.hidden=sec!=="inv";cfEl.hidden=sec!=="craft";[].forEach.call(topEl.children,function(b){b.className=b.dataset.sec===sec?"on":""});if(sec==="spells"){sps.draw();sps.sync(true)}else if(sec==="inv"){ivs.draw();ivs.sync(true)}else if(sec==="craft"){crs.draw();crSync()}else app.draw()}
 topEl.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-sec]");if(!b)return;sec=b.dataset.sec;ss("pu-sec",sec);showSec()});
 function setup(){
  if(code.length<8){whoEl.hidden=true;hideMain();setupEl.innerHTML='<div class="set"><b>Enter your party code</b><div class="pumute">Your DM gave you a link or a QR code. If you have a code instead, type it here.</div><label>Party code<input id="sc" autocapitalize="none" autocomplete="off" placeholder="e.g. k3m9x2..."></label><div class="pubad" id="se"></div><button class="pub" id="sg">Continue</button></div>';
@@ -425,12 +482,12 @@ function setup(){
  if(!name){whoEl.hidden=true;hideMain();setupEl.innerHTML='<div class="set"><b>Who are you?</b><label>Your character<select id="sn"><option value="">Choose…</option>'+roster.map(function(n){return'<option>'+puEsc(n)+'</option>'}).join("")+'</select></label>'+(roster.length?'':'<label>Your name<input id="sno" maxlength="30"></label>')+'<div class="pubad" id="se"></div><button class="pub" id="sg">Continue</button></div>';
   var sn=document.getElementById("sn");
   document.getElementById("sg").onclick=function(){var v=roster.length?sn.value:document.getElementById("sno").value.trim();if(!v){document.getElementById("se").textContent="Choose or type a name.";return}name=v;ss("pu-name",name);start()};return}
- setupEl.innerHTML="";whoEl.hidden=false;ckDraw();ckSync();whoEl.textContent=name+" · change";sps.load();ivs.load();showSec()}
+ setupEl.innerHTML="";whoEl.hidden=false;ckDraw();ckSync();whoEl.textContent=name+" · change";sps.load();ivs.load();crs.load();showSec()}
 whoEl.onclick=function(){if(confirm("Switch to a different player?\n\nYour name is only used to show who logged each entry.")){name="";ss("pu-name","");ss("pu-sp-pend","");ss("pu-sp-cid","");setup()}};
 function start(){app.load();setup();if(code.length>=8){puGet(code,"roster").then(function(r){roster=Array.isArray(r)?r.filter(Boolean):(r?Object.keys(r).map(function(k){return r[k]}):[]);if(!name&&code.length>=8)setup()},function(){});app.sync()}}
 start();
-var spTick=0;setInterval(function(){if(!document.hidden&&code.length>=8&&name){app.sync();ckSync();spTick++;if(sec==="spells"||spTick%5===0)sps.sync();if(sec==="inv"||spTick%5===0)ivs.sync()}},4000);
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&name){app.sync();ckSync();sps.sync();ivs.sync()}});window.addEventListener("online",function(){if(name){app.sync();ckSync();sps.sync();ivs.sync()}});
+var spTick=0;setInterval(function(){if(!document.hidden&&code.length>=8&&name){app.sync();ckSync();spTick++;if(sec==="spells"||spTick%5===0)sps.sync();if(sec==="craft")crSync();else if(sec==="inv"||spTick%5===0)ivs.sync()}},4000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&name){app.sync();ckSync();sps.sync();if(sec==="craft")crSync();else ivs.sync()}});window.addEventListener("online",function(){if(name){app.sync();ckSync();sps.sync();if(sec==="craft")crSync();else ivs.sync()}});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("companion-sw.js",{scope:"./companion.html"}).catch(function(){});
 })();
 </script></body></html>

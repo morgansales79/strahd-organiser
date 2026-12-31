@@ -170,3 +170,8 @@ The phones follow the clock while the dashboard is open and online. Stopping the
 NEW: Auto-saves (v1.836)
 Every 15 minutes the whole game is saved on the device, and again before a sync or a restore replaces it. Open Dashboard > Auto-saves to restore one or save it as a file.
 They stay on that device only, so still use "Create backup" now and then. If Sync asks which game to keep, it shows the game day of each.
+
+NEW: Crafting on the phones (v1.837)
+The phone app has a Crafting tab with every recipe and the party's ingredients. The round toggles switch Cooking and Alchemy on and off, and
+"Have ingredients" keeps only what the party can make now. Players can look but not craft: that stays on the dashboard.
+Open the dashboard online once after updating so it sends the recipes to the phones.

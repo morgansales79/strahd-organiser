@@ -21,5 +21,6 @@ const ROOT=path.resolve(__dirname,'..');const CODE='mushroomcode1234';let fails=
  await dm.evaluate(()=>insTick());await dm.waitForTimeout(800);
  const after=await dm.evaluate(()=>S.party[0].inv.map(r=>r.n+'×'+r.q).join());
  ok(after==='Wild mushrooms (poisonous)×2','phone +1 lands on the DM as 2 poisonous mushrooms ('+after+')');
- ok(!/poison/i.test(JSON.stringify(store.parties[CODE])),'still nothing about poison in the database');
+ const db=JSON.parse(JSON.stringify(store.parties[CODE])),cj=db.craft?JSON.parse(db.craft.j):{};delete db.craft;delete cj.r;/* recipe texts mention poison (Antitoxin and so on), the rest must not */
+ ok(!/poison/i.test(JSON.stringify([db,cj]))&&!/mushrooms \(/i.test(JSON.stringify(store.parties[CODE])),'still nothing about the poisonous mushroom in the database');
  ok(errs.length===0,'no page errors '+errs.join('|'));console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();

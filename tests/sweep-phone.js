@@ -1,4 +1,4 @@
-// Phone companion sweep: every character x every section (Purse, Inventory, Spells) x online / offline / access denied.
+// Phone companion sweep: every character x every section (Purse, Inventory, Spells, Crafting) x online / offline / access denied.
 // Presses every button, toggle, select and field (seeded random), then lets the DM pick up the changes. Records errors.
 // Usage: node tests/sweep-phone.js [actionsPerScreen=40] [seed=1]
 const {chromium}=require('playwright');const path=require('path');const FB=require(path.join(__dirname,'fb-mock.js'));
@@ -20,14 +20,14 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  ph.on('dialog',d=>d.type()==='confirm'?d.accept():d.dismiss());
  await ph.goto('file://'+ROOT+'/companion.html?c='+CODE);await ph.waitForTimeout(1500);
  let actions=0;
- for(const nm of names)for(const sec of ['purse','inv','spells'])for(const mode of ['online','offline','denied']){
+ for(const nm of names)for(const sec of ['purse','inv','spells','craft'])for(const mode of ['online','offline','denied']){
   net='online';last=nm+' '+sec+' '+mode+' (open)';
   await ph.evaluate(([n,s])=>{localStorage.setItem('pu-name',n);localStorage.setItem('pu-sec',s)},[nm,sec]);await ph.reload();await ph.waitForTimeout(1600);
   net=mode;if(mode==='offline')await phCtx.setOffline(true);
   const res=await ph.evaluate(async([N,seed])=>{var a=seed>>>0,rnd=function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
    var log=[],errs=[];var on=function(ev){errs.push({m:String(ev.message||ev.reason),at:log[log.length-1]||'open'})};window.addEventListener('error',on);window.addEventListener('unhandledrejection',function(ev){var m=String(ev.reason&&ev.reason.message||ev.reason);if(!/fetch|network|denied|Failed|reach/i.test(m))errs.push({m:'unhandled: '+m,at:log[log.length-1]})});
    var txt0=document.body.innerText.length;
-   for(var i=0;i<N;i++){var C=[...document.querySelectorAll('button,select,input,textarea,[data-iv],[data-sec]')].filter(function(el){if(el.disabled||el.type==='file')return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!/reset|forget|leave party|sign out/i.test(el.textContent||'')});
+   for(var i=0;i<N;i++){var C=[...document.querySelectorAll('button,select,input,textarea,[data-iv],[data-cf],[data-sec]')].filter(function(el){if(el.disabled||el.type==='file')return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!/reset|forget|leave party|sign out/i.test(el.textContent||'')});
     if(!C.length)break;var el=C[Math.floor(rnd()*C.length)];var d=(el.tagName+' '+Object.keys(el.dataset||{}).map(function(k){return k+'='+el.dataset[k]}).join(' ')+" '"+(el.textContent||el.value||'').trim().slice(0,30)+"'").replace(/\s+/g,' ');log.push(d);
     try{if(el.tagName==='SELECT'){if(el.options.length){el.selectedIndex=Math.floor(rnd()*el.options.length);el.dispatchEvent(new Event('change',{bubbles:true}))}}
      else if(el.tagName==='INPUT'&&(el.type==='checkbox'||el.type==='radio'))el.click();
@@ -41,7 +41,7 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
  }
  const dmState=await dm.evaluate(()=>({party:S.party.length,ok:S.party.every(m=>Array.isArray(m.inv)&&m.inv.every(r=>r.n&&r.q>=1))}));
  const uniq={};errs.forEach(e=>{const k=e.m.slice(0,160);(uniq[k]=uniq[k]||{n:0,at:e.at,st:e.st}).n++});const ek=Object.keys(uniq);
- ok(ek.length===0,'phone sweep: '+names.length+' characters x 3 sections x 3 network states, '+actions+' actions, '+(ek.length?ek.length+' distinct errors':'no errors'));
+ ok(ek.length===0,'phone sweep: '+names.length+' characters x 4 sections x 3 network states, '+actions+' actions, '+(ek.length?ek.length+' distinct errors':'no errors'));
  ek.forEach(k=>console.log('    ERROR x'+uniq[k].n+': '+k+'\n      last action: '+uniq[k].at+(uniq[k].st?'\n      '+uniq[k].st:'')));
  ok(dmState.party===names.length&&dmState.ok,'DM data still valid after taking in every phone change');
  console.log(fails?'FAILED '+fails:'ALL PASS');await b.close();process.exit(fails?1:0)})();

@@ -989,7 +989,7 @@ function abcBy(l,f){return l.slice().sort(function(a,b){return String(f(a)).loca
 function opts(list,sel){return list.map(function(o){return'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>'}).join("")}
 function fld(label,k,id,f,val,type){return'<label class="f">'+label+'<input '+(type?'type="'+type+'" ':'')+'data-k="'+k+'" data-id="'+id+'" data-f="'+f+'" value="'+esc(val)+'"></label>'}
 function delBtn(k,id,what){var armed=ui.del&&ui.del.k===k&&ui.del.id===id;return'<button class="del" data-a="del" data-k="'+k+'" data-id="'+id+'" aria-label="'+(armed?"Confirm delete of ":"Delete ")+esc(what||"item")+'">'+(armed?"Confirm delete":"Delete")+'</button>'}
-var APPV=398;var APPLABEL="1.836";var TSM={on:false,real:null,t:0,arm:0};
+var APPV=399;var APPLABEL="1.837";var TSM={on:false,real:null,t:0,arm:0};
 function dash(){
  var met=S.npcs.filter(function(n){return n.met}).length,done=S.quests.filter(function(q){return q.status==="Done"}).length,act=S.quests.filter(function(q){return q.status==="Active"}).length,vis=S.locations.filter(function(l){return!l.parent&&l.status!=="Not visited"}).length,mnAll=S.locations.filter(function(l){return l.parent}),mnVis=mnAll.filter(function(l){return l.status!=="Not visited"}).length;
  var box=function(n,l){return'<div class="card"><div class="stat">'+n+'</div><div class="mute">'+l+'</div></div>'};
@@ -8755,6 +8755,26 @@ function phClkTick(){var c=S.pu&&S.pu.code;if(!c||c.length<8||SBX.on||TSM.on||PH
  PHC.busy=true;return puPut(c,"clk",v).then(function(){g.set("clk-"+c,sig)},function(){PHC.wait=Date.now()+15000}).then(function(){PHC.busy=false})}
 setInterval(function(){try{phClkTick()}catch(e){}},2000);
 /*PHCLK-END*/
+/*PHCRF-START*/
+/* The players' phones list the crafting recipes and what the party can make now.
+   parties/<code>/craft = {v: short signature, j: JSON text}. The JSON holds a and c (Alchemy, Cooking on), r (recipes), t (what each
+   crafting item in the inventories counts as) and w (who is proficient with each kit). Phones work out the rest from the shared inventories. */
+function phCrfTag(n){var g=crTag(n),rc=crRec(n),lo=n.toLowerCase();
+ if(g&&g.a!=="X"){var o={n:lo,a:g.a,y:g.ty,g:g.g};if(g.src)o.s=g.src;if(g.d2)o.h=g.d2.g;return o}
+ if(rc)return{n:lo,a:"X",k:rc.k==="alch"?"a":"c"};
+ if(/^(vial|crystal vial|flask|candle)$/.test(lo))return{n:lo,a:"C"};return null}
+function phCrf(){var on={a:crA()?1:0,c:crC()?1:0};if(!on.a&&!on.c)return on;
+ on.r=[];["alch","cook"].forEach(function(k){if(!on[k.charAt(0)])return;crRecipes(k).forEach(function(o){var r=o.r,x={n:r.n,k:k.charAt(0),g:o.g,i:r.i,st:r.st,dc:r.dc,e:r.e};
+  if(r.c)x.b=r.c;if(r.v)x.v=r.v;if(r.hedge)x.hg=1;if(r.kit)x.kt=r.kit;if(r.mo)x.mo=1;if(r.kitchen)x.kn=1;if(r.mk)x.mk=r.mk;else if(r.out&&r.out[1]>1)x.mk=r.out[1];if(r.keep)x.kp=r.keep;if(r.mature)x.mt=r.mature;on.r.push(x)})});
+ if(on.c){var t=CFD.cook.filter(function(r){return r.rat})[0];if(t)on.r.push({n:t.n,k:"c",g:"Treats",i:[["Meat","any",1]],st:0,dc:0,e:t.e,kt:"cook",mk:1})}
+ var seen={};on.t=[];invHolders().forEach(function(h){invOf(h).forEach(function(r){var n=crDisgN(r.n).trim(),l=n.toLowerCase();if(seen[l])return;seen[l]=1;var g=phCrfTag(n);if(g)on.t.push(g)})});on.t.sort(function(a,b){return a.n<b.n?-1:1});
+ on.w={alch:[],herb:[],cook:[],brew:[]};S.party.forEach(function(m){var p=crProf(m);Object.keys(on.w).forEach(function(k){if(p[k])on.w[k].push(crNm(m))})});return on}
+var PCF={busy:false,wait:0,sent:""};
+function phCrfTick(){var c=S.pu&&S.pu.code;if(!c||c.length<8||SBX.on||TSM.on||PCF.busy||navigator.onLine===false||Date.now()<PCF.wait)return Promise.resolve();
+ var j=JSON.stringify(phCrf()),h=5381,i;for(i=0;i<j.length;i++)h=((h*33)^j.charCodeAt(i))>>>0;var v=h.toString(36)+j.length.toString(36);if(PCF.sent===c+v)return Promise.resolve();
+ PCF.busy=true;return puPut(c,"craft",{v:v,j:j}).then(function(){PCF.sent=c+v},function(){PCF.wait=Date.now()+15000}).then(function(){PCF.busy=false})}
+setInterval(function(){try{phCrfTick()}catch(e){}},3000);
+/*PHCRF-END*/
 
 /*SPFX-START*/
 function d4x(){return 1+Math.floor(Math.random()*4)}
